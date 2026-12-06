@@ -1,5 +1,9 @@
 # Changelog
 
+## App 1.0.3 / Plugin 1.0.2
+- New option **Timer bar** (settings page, `PROGRESS_BAR`, plugin): the line under the header that fills
+  until the next screen can be **Full** (as before), **Subtle** (thin and faint) or **Off**.
+
 ## App 1.0.2
 - Game channel numbers are larger on every screen (slate, matchup, goalies) and now appear as a
   channel tag in the bottom ticker for upcoming games.

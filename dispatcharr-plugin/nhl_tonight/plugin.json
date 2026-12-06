@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "NHL Tonight",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Companion for the NHL Tonight info channel: creates the channel, guide and stream, and keeps the container's settings and channel numbers in sync.",
   "author": "NHL Tonight",
   "capabilities": [
@@ -325,6 +325,27 @@
         {
           "value": "none",
           "label": "None"
+        }
+      ]
+    },
+    {
+      "id": "progress_bar",
+      "label": "Timer bar under the header",
+      "type": "select",
+      "default": "full",
+      "section": "sec_look",
+      "options": [
+        {
+          "value": "full",
+          "label": "Full"
+        },
+        {
+          "value": "subtle",
+          "label": "Subtle (thin, faint)"
+        },
+        {
+          "value": "off",
+          "label": "Off"
         }
       ]
     },

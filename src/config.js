@@ -47,6 +47,7 @@ const defaults = {
   theme: process.env.THEME || 'dark-ice',             // dark-ice | team-colors | broadcast | neon | minimal
   screenSeconds: envNum('SCREEN_SECONDS', 12),
   indicator: process.env.INDICATOR || 'dots',          // dots | segments | counter | none
+  progressBar: process.env.PROGRESS_BAR || 'full',    // full | subtle | off  (timer bar under the header)
   screens: {                                          // which screen types are in the rotation
     slate: true, spotlight: true, matchups: true, finals: true,
     standings: true, leaders: true, history: true, ticker: true, goalies: true

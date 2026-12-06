@@ -593,7 +593,9 @@
     const wrap = document.querySelector('.title-wrap');
     const n = playlist.length;
     ind.className = ''; ind.innerHTML = ''; seg.className = 'segments'; seg.innerHTML = '';
-    prog.classList.toggle('off', style === 'segments');
+    const pb = qs.get('progress') || data.settings.progressBar || 'full';
+    prog.classList.toggle('off', style === 'segments' || pb === 'off');
+    prog.classList.toggle('subtle', pb === 'subtle');
     wrap.classList.toggle('has-dots', style === 'dots' || style === 'counter');
     if (n < 2 || style === 'none') return;
     let fill = null;

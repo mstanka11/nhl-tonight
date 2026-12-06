@@ -15,7 +15,7 @@ import time
 
 import requests
 
-PLUGIN_VERSION = "1.0.1"
+PLUGIN_VERSION = "1.0.2"
 SYNC_SECONDS = 60          # how often the service checks for changes
 HEARTBEAT_SECONDS = 600    # push even without changes this often
 HTTP_TIMEOUT = 8
@@ -83,6 +83,8 @@ def build_fields(epg_options=None, epg_default="none", group_options=None, group
          "options": _opts([("dark-ice", "Dark Ice"), ("team-colors", "Team Colors"), ("broadcast", "Broadcast Classic"), ("neon", "Neon Arena"), ("minimal", "Minimal")])},
         {"id": "indicator", "label": "Rotation indicator", "type": "select", "default": "dots", "section": "sec_look",
          "options": _opts([("dots", "Dots"), ("segments", "Segments"), ("counter", "Counter (4 / 18)"), ("none", "None")])},
+        {"id": "progress_bar", "label": "Timer bar under the header", "type": "select", "default": "full", "section": "sec_look",
+         "options": _opts([("full", "Full"), ("subtle", "Subtle (thin, faint)"), ("off", "Off")])},
         {"id": "screen_seconds", "label": "Seconds per screen", "type": "number", "default": 12, "section": "sec_look"},
         {"id": "screens", "label": "Screens in rotation", "type": "multiselect", "default": [k for k, _ in SCREENS],
          "options": _opts(SCREENS), "section": "sec_look"},
@@ -228,7 +230,7 @@ class Plugin:
             "favoriteTeam": s.get("favorite_team") or "COL",
             "favoriteExtraChannels": [e for e in extra if e["name"] and e["chno"]],
             "showLiveScores": bool(s.get("show_live_scores")),
-            "theme": s.get("theme"), "indicator": s.get("indicator"),
+            "theme": s.get("theme"), "indicator": s.get("indicator"), "progressBar": s.get("progress_bar") or "full",
             "screenSeconds": _num(s.get("screen_seconds"), 12),
             "screens": {k: (k in screens_on) for k, _ in SCREENS},
             "goalAlerts": bool(s.get("goal_alerts")), "goalSound": s.get("goal_sound"), "favScoreBug": bool(s.get("fav_score_bug")),

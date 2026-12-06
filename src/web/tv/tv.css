@@ -352,6 +352,8 @@ body { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: anti
 .segments .sg i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transform-origin: 0 50%; transform: scaleX(0); will-change: transform; }
 .segments .sg.past i { transform: scaleX(1); opacity: .65; }
 .progress.off { display: none; }
+.progress.subtle { height: 2px; opacity: .4; }
+.progress.subtle #progressBar { box-shadow: none; background: var(--accent); }
 
 /* ---- favorite-team score bug (replaces the brand text while the game is live) ---- */
 .favbug { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid var(--line); font: 700 22px var(--head); letter-spacing: .5px; }

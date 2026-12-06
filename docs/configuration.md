@@ -34,6 +34,7 @@ is the source of truth.
 | Show live scores | `SHOW_LIVE_SCORES` | true | Off = spoiler mode (no goal alerts) |
 | Theme | `THEME` | `dark-ice` | `dark-ice`, `team-colors`, `broadcast`, `neon`, `minimal` |
 | Rotation indicator | `INDICATOR` | `dots` | `dots`, `segments`, `counter`, `none` |
+| Timer bar | `PROGRESS_BAR` | `full` | `full`, `subtle`, `off` — the line under the header that fills until the next screen |
 | Seconds per screen | `SCREEN_SECONDS` | 12 | Slate/finals/standings/leaders +3 s |
 | Screens in rotation | (settings page) | all | slate, spotlight, matchups, goalies, finals, standings, leaders, history, ticker |
 | GOAL! banner | `GOAL_ALERTS` | true | All games; bigger for the favorite |

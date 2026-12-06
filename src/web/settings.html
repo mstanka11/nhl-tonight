@@ -86,6 +86,13 @@
         <label><input type="radio" name="indicator" value="none"><span>None</span></label>
       </div>
       <div class="hint">Shows where the current screen is in the rotation; it wraps from the last screen back to the first.</div></div>
+    <div class="row"><label class="k">Timer bar</label>
+      <div class="seg" id="pbSeg">
+        <label><input type="radio" name="progressBar" value="full"><span>Full</span></label>
+        <label><input type="radio" name="progressBar" value="subtle"><span>Subtle</span></label>
+        <label><input type="radio" name="progressBar" value="off"><span>Off</span></label>
+      </div>
+      <div class="hint">The line under the header that fills until the next screen. Subtle makes it thin and faint. (Segments uses its own bar.)</div></div>
     <div class="row"><label class="k">Seconds per screen</label>
       <div class="inline"><input type="range" min="6" max="30" step="1" data-k="screenSeconds" id="secs"><b id="secsOut" style="min-width:40px"></b></div>
       <div class="hint">Slate, final scores, standings and leaders stay 3 seconds longer.</div></div>
@@ -218,7 +225,7 @@ function fill(s) {
     if (k === 'favoriteExtraChannels') v = (v || []).map(x => `${x.name}=${x.chno}`).join(', ');
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
   }
-  for (const name of ['theme', 'indicator', 'musicSource', 'goalSound', 'streamMode']) {
+  for (const name of ['theme', 'indicator', 'progressBar', 'musicSource', 'goalSound', 'streamMode']) {
     const r = $(`input[name="${name}"][value="${s[name]}"]`); if (r) r.checked = true;
   }
   $('#screens').innerHTML = SCREENS.map(([k, l]) => `<label class="chip"><input type="checkbox" data-screen="${k}" ${(s.screens || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('');
@@ -229,7 +236,7 @@ function fill(s) {
 function collect() {
   const out = {};
   for (const el of $$('[data-k]')) out[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
-  for (const name of ['theme', 'indicator', 'musicSource', 'goalSound', 'streamMode']) { const r = $(`input[name="${name}"]:checked`); if (r) out[name] = r.value; }
+  for (const name of ['theme', 'indicator', 'progressBar', 'musicSource', 'goalSound', 'streamMode']) { const r = $(`input[name="${name}"]:checked`); if (r) out[name] = r.value; }
   out.screens = Object.fromEntries($$('[data-screen]').map(c => [c.dataset.screen, c.checked]));
   return out;
 }
@@ -239,7 +246,7 @@ function updatePreview() {
   clearTimeout(pvTimer);
   pvTimer = setTimeout(() => {
     const c = collect();
-    const url = `/tv?theme=${encodeURIComponent(c.theme)}&indicator=${encodeURIComponent(c.indicator)}`;
+    const url = `/tv?theme=${encodeURIComponent(c.theme)}&indicator=${encodeURIComponent(c.indicator)}&progress=${encodeURIComponent(c.progressBar || 'full')}`;
     if ($('#pv').getAttribute('src') !== url) $('#pv').setAttribute('src', url);
   }, 250);
 }
