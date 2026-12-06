@@ -20,7 +20,7 @@ music) stays in the container.
 ### Install
 
 1. Download `nhl-tonight-plugin.zip` from this repository's
-   [Releases](https://github.com/YOUR_GITHUB_USER/nhl-tonight/releases) (or install from Dispatcharr's Plugin Hub
+   [Releases](https://github.com/mstanka11/nhl-tonight/releases) (or install from Dispatcharr's Plugin Hub
    once listed).
 2. Dispatcharr → **Plugins → Import Plugin** → choose the zip.
 3. **Enable** it and approve the two capabilities.
