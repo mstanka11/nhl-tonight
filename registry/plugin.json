@@ -3,12 +3,12 @@
   "name": "NHL Tonight",
   "version": "1.0.0",
   "description": "Companion for the NHL Tonight info channel: creates the channel, guide and stream, and keeps the container's settings and channel numbers in sync.",
-  "author": "YOUR_GITHUB_USER",
+  "author": "mstanka11",
   "license": "MIT",
   "min_dispatcharr_version": "0.34.0",
-  "repo_url": "https://github.com/YOUR_GITHUB_USER/nhl-tonight",
+  "repo_url": "https://github.com/mstanka11/nhl-tonight",
   "source_type": "external",
-  "source_url": "https://github.com/YOUR_GITHUB_USER/nhl-tonight/releases/download/plugin-v{version}/nhl-tonight-plugin.zip",
+  "source_url": "https://github.com/mstanka11/nhl-tonight/releases/download/plugin-v{version}/nhl-tonight-plugin.zip",
   "capabilities": [
     "outbound_network",
     "persistent_service"
@@ -30,7 +30,7 @@
       "label": "NHL Tonight container address",
       "type": "string",
       "default": "",
-      "placeholder": "http://192.168.200.44:8095",
+      "placeholder": "http://192.168.1.50:8095",
       "section": "sec_container",
       "help_text": "Base URL of the nhl-tonight container, reachable from Dispatcharr."
     },
@@ -106,7 +106,7 @@
       "label": "Teamarr XMLTV URL override",
       "type": "string",
       "default": "",
-      "placeholder": "optional, e.g. http://192.168.200.44:9195/api/v1/epg/xmltv",
+      "placeholder": "optional, e.g. http://192.168.1.50:9195/api/v1/epg/xmltv",
       "section": "sec_data"
     },
     {

@@ -34,7 +34,7 @@ const defaults = {
   channelName: process.env.CHANNEL_NAME || 'NHL Tonight',
   channelNumber: process.env.CHANNEL_NUMBER || '1001',
   epgChannelId: process.env.EPG_CHANNEL_ID || 'nhl-tonight',
-  publicUrl: process.env.PUBLIC_URL || '',              // e.g. http://192.168.200.44:8095 (blank = use the request's host)
+  publicUrl: process.env.PUBLIC_URL || '',              // e.g. http://192.168.1.50:8095 (blank = use the request's host)
   showLiveScores: envBool('SHOW_LIVE_SCORES', true),
   dayStartHour: envNum('DAY_START_HOUR', 7),          // off-air holds until at least this hour (local)
   noGamesOffAirHour: envNum('NO_GAMES_OFFAIR_HOUR', 23), // on a no-games day, go off-air at this hour

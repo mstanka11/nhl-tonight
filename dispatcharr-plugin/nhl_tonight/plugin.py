@@ -50,7 +50,7 @@ def build_fields(epg_options=None, epg_default="none", group_options=None, group
 
         {"id": "sec_container", "type": "section", "label": "Container"},
         {"id": "container_url", "label": "NHL Tonight container address", "type": "string", "default": "",
-         "placeholder": "http://192.168.200.44:8095", "section": "sec_container",
+         "placeholder": "http://192.168.1.50:8095", "section": "sec_container",
          "help_text": "Base URL of the nhl-tonight container, reachable from Dispatcharr."},
         {"id": "auto_sync", "label": "Keep the container in sync automatically", "type": "boolean", "default": True,
          "section": "sec_container"},
@@ -69,7 +69,7 @@ def build_fields(epg_options=None, epg_default="none", group_options=None, group
          "options": epg_options or [{"value": "none", "label": "(none)"}], "section": "sec_data",
          "help_text": "The container reads today's games from this XMLTV source. Its channels also provide the channel numbers."},
         {"id": "teamarr_url_override", "label": "Teamarr XMLTV URL override", "type": "string", "default": "",
-         "placeholder": "optional, e.g. http://192.168.200.44:9195/api/v1/epg/xmltv", "section": "sec_data"},
+         "placeholder": "optional, e.g. http://192.168.1.50:9195/api/v1/epg/xmltv", "section": "sec_data"},
         {"id": "favorite_team", "label": "Favorite team", "type": "select", "default": "COL",
          "options": _opts([(a, f"{n} ({a})") for a, n in TEAMS]), "section": "sec_data"},
         {"id": "favorite_extra_channels", "label": "Extra channels for favorite-team games", "type": "table", "default": [],
@@ -150,7 +150,7 @@ class Plugin:
     version = PLUGIN_VERSION
     description = "Companion for the NHL Tonight info channel: creates the channel, guide and stream, and keeps the container's settings and channel numbers in sync."
     author = "NHL Tonight"
-    help_url = "https://github.com/YOUR_GITHUB_USER/nhl-tonight/blob/main/docs/dispatcharr.md"
+    help_url = "https://github.com/mstanka11/nhl-tonight/blob/main/docs/dispatcharr.md"
 
     fields = build_fields()
     actions = [
@@ -252,7 +252,7 @@ class Plugin:
     def _base(self, s):
         base = (s.get("container_url") or "").strip().rstrip("/")
         if not base:
-            raise ValueError("Enter the NHL Tonight container address first (e.g. http://192.168.200.44:8095) and save.")
+            raise ValueError("Enter the NHL Tonight container address first (e.g. http://192.168.1.50:8095) and save.")
         if not base.startswith(("http://", "https://")):
             base = "http://" + base
         return base
