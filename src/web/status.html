@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NHL Tonight — Status</title>
+<style>
+  :root { --bg:#0b0f17; --panel:#121927; --line:#1f2a3d; --text:#e6ecf5; --muted:#8a97ad; --ok:#3ecf8e; --warn:#f5b041; --bad:#ef5350; --accent:#6f263d; --accent2:#236192; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:18px 24px; background:linear-gradient(90deg,var(--accent),var(--accent2)); display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; letter-spacing:.5px; }
+  .pill { padding:4px 10px; border-radius:999px; background:rgba(0,0,0,.35); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.8px; }
+  main { padding:20px 24px; display:grid; gap:18px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  h2 { margin:0 0 10px; font-size:15px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; }
+  .team { display:flex; align-items:center; gap:8px; }
+  .team img { width:28px; height:28px; object-fit:contain; }
+  .rec { color:var(--muted); font-size:12px; }
+  .score { font-weight:700; font-size:16px; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  .phase { font-weight:700; text-transform:uppercase; font-size:12px; }
+  .phase.live { color:var(--bad); } .phase.done { color:var(--muted); } .phase.upcoming { color:var(--ok); }
+  .fav { background:rgba(111,38,61,.25); }
+  .ch { display:inline-block; background:#1b2840; border:1px solid #2c3d5c; padding:1px 7px; border-radius:6px; margin-right:4px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; }
+  .src { border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .src b { display:block; margin-bottom:4px; }
+  .small { font-size:12px; color:var(--muted); word-break:break-all; }
+  .reason { opacity:.9; font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">NHL Tonight</h1>
+  <span class="pill" id="mode">…</span>
+  <span id="now"></span>
+  <span class="reason" id="reason"></span>
+  <span style="margin-left:auto;display:flex;gap:10px">
+    <a href="/preview" style="color:#fff;font-weight:600">Screen preview</a>
+    <a href="/settings" style="color:#fff;font-weight:600">Settings</a>
+    <a href="/tv" target="_blank" style="color:#fff;font-weight:600">Live rotation ↗</a>
+  </span>
+</header>
+<main>
+  <section>
+    <h2 id="slateTitle">Slate</h2>
+    <table>
+      <thead><tr><th>Time</th><th>Away</th><th></th><th>Home</th><th></th><th>Status</th><th>Phase</th><th>Channels</th><th>Guide window</th><th>ESPN</th></tr></thead>
+      <tbody id="games"></tbody>
+    </table>
+    <div id="nogames" class="small"></div>
+  </section>
+  <section>
+    <h2>Next game day</h2>
+    <div id="next" class="small"></div>
+  </section>
+  <section>
+    <h2>Video stream</h2>
+    <div class="grid" id="stream"></div>
+  </section>
+  <section>
+    <h2>Data sources</h2>
+    <div class="grid" id="sources"></div>
+  </section>
+</main>
+<script>
+const fmtAgo = iso => { if (!iso) return 'never'; const s = Math.round((Date.now() - new Date(iso)) / 1000); return s < 60 ? s + 's ago' : Math.round(s/60) + 'm ago'; };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function teamCell(t) {
+  return `<div class="team">${t.logo ? `<img src="${esc(t.logo)}">` : ''}<div><div>${esc(t.name)}</div><div class="rec">${esc(t.record || '')}</div></div></div>`;
+}
+async function load() {
+  try {
+    const s = await (await fetch('/api/state')).json();
+    document.getElementById('title').textContent = `${s.settings.channelName} · CH ${s.settings.channelNumber}`;
+    document.getElementById('mode').textContent = s.mode;
+    document.getElementById('now').textContent = s.nowText;
+    document.getElementById('reason').textContent = s.modeReason;
+    document.getElementById('slateTitle').textContent = `Slate — ${s.slateText} (${s.counts.total} games · ${s.counts.upcoming} upcoming · ${s.counts.live} live · ${s.counts.done} final)`;
+    document.getElementById('games').innerHTML = s.games.map(g => `
+      <tr class="${g.favorite ? 'fav' : ''}">
+        <td><b>${esc(g.startText)}</b></td>
+        <td>${teamCell(g.away)}</td><td class="score">${g.away.score ?? ''}</td>
+        <td>${teamCell(g.home)}</td><td class="score">${g.home.score ?? ''}</td>
+        <td>${esc(g.statusText)}</td>
+        <td class="phase ${g.phase}">${g.phase}</td>
+        <td>${g.channels.map(c => `<span class="ch" title="${esc(c.name)}">${esc(c.chno)}</span>`).join('') || '<span class="warn">none</span>'}</td>
+        <td class="small">${esc(g.windowText)}</td>
+        <td>${g.espnFound ? `<span class="ok">✓</span> <span class="small">${esc(g.eventId)}</span>` : '<span class="bad">no match</span>'}</td>
+      </tr>`).join('');
+    document.getElementById('nogames').textContent = s.games.length ? '' : 'No games on this slate.';
+    document.getElementById('next').innerHTML = s.next
+      ? `<b>${esc(s.next.dateText)}</b> — ${s.next.games.length} games: ` + s.next.games.map(g => `${esc(g.away?.abbr)} @ ${esc(g.home?.abbr)} ${esc(g.startText)}`).join(' · ')
+      : 'Not available yet (needs ESPN).';
+    const src = s.sources;
+    const card = (name, o, extra) => `<div class="src"><b>${name}</b>
+      <span class="${o.err ? 'bad' : (o.at ? 'ok' : 'warn')}">${o.err ? '✗ ' + esc(o.err) : (o.at ? '✓ updated ' + fmtAgo(o.at) : 'waiting…')}</span>
+      <div class="small">${extra}</div></div>`;
+    document.getElementById('sources').innerHTML =
+      card('Teamarr XMLTV', src.xmltv, `${src.xmltv.gameBlocks} game blocks<br>${esc(src.xmltv.url)}`) +
+      card('Dispatcharr M3U', src.m3u, `${src.m3u.channels} channels<br>${esc(src.m3u.url || '(not set)')}`) +
+      card('ESPN scoreboard', src.espnScoreboard, `days cached: ${esc(src.espnScoreboard.days.join(', '))}`) +
+      card('ESPN teams', src.espnTeams, `${src.espnTeams.teams} teams`) +
+      card('ESPN standings', src.espnStandings, `groups: ${esc(src.espnStandings.groups.join(', '))}`) +
+      card('ESPN league leaders', src.espnLeaders, `boards: ${esc((src.espnLeaders.boards || []).join(', '))}`) +
+      card('ESPN game summaries', { at: src.espnSummaries.count ? new Date().toISOString() : null }, `${src.espnSummaries.count} games loaded`) +
+      card('Team history', src.teamHistory, `${src.teamHistory.teams} teams`);
+    const st = await (await fetch('/api/stream')).json();
+    const m = st.music || {};
+    const ok = (st.state === 'running' && st.lastOutputAgoSec !== null && st.lastOutputAgoSec < 10) || st.state === 'standby';
+    document.getElementById('stream').innerHTML =
+      `<div class="src"><b>Stream</b><span class="${ok ? 'ok' : 'warn'}">${st.state === 'standby' ? '○ standby (on demand, no viewers)' : ok ? '✓ running' : esc(st.state)}</span>
+        <div class="small">encoder: <b class="${st.encoder === 'h264_nvenc' ? 'ok' : 'warn'}">${esc(st.encoder || '…')}</b> · ${st.outputKbps ?? 0} kbps · ${st.viewers} watching · restarts ${st.restarts}<br>
+        <a href="/stream.ts" style="color:#6fb3ff">http://${location.host}/stream.ts</a></div></div>` +
+      `<div class="src"><b>Music</b><span class="${m.playing ? 'ok' : 'warn'}">${m.playing ? '♪ ' + esc(m.playing) : (s.mode === 'offair' ? 'silent (off-air)' : 'not playing')}</span>
+        <div class="small">source: ${esc(m.setting)} · volume ${esc(m.volume)} · ${m.filesInFolder} files in music folder</div></div>` +
+      (st.recentFfmpegMessages && st.recentFfmpegMessages.length ? `<div class="src"><b>Recent encoder messages</b><div class="small">${st.recentFfmpegMessages.map(esc).join('<br>')}</div></div>` : '');
+  } catch (e) {
+    document.getElementById('reason').textContent = 'Status error: ' + e.message;
+  }
+}
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>

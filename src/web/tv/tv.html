@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NHL Tonight</title>
+<link rel="stylesheet" href="/fonts/oswald/latin-500.css">
+<link rel="stylesheet" href="/fonts/oswald/latin-600.css">
+<link rel="stylesheet" href="/fonts/oswald/latin-700.css">
+<link rel="stylesheet" href="/fonts/inter/latin-400.css">
+<link rel="stylesheet" href="/fonts/inter/latin-600.css">
+<link rel="stylesheet" href="/fonts/inter/latin-800.css">
+<link rel="stylesheet" href="/tv-assets/tv.css">
+</head>
+<body>
+<div id="stage" class="theme-dark-ice">
+  <div class="bg"><div class="bg-glow"></div><div class="bg-ice"></div><div class="bg-sheen"></div></div>
+
+  <header id="top">
+    <div class="brand">
+      <div class="puck"></div>
+      <div class="brand-text"><span class="b1" id="brandName">NHL TONIGHT</span><span class="b2" id="brandSub">CH 1001</span></div>
+      <div class="favbug hidden" id="favbug"></div>
+    </div>
+    <div class="title-wrap"><div class="screen-title" id="screenTitle"></div><div id="indicator"></div></div>
+    <div class="clockbox">
+      <span class="mode-badge" id="modeBadge"></span>
+      <div class="clock"><span id="clock">--:--</span><span class="date" id="dateText"></span></div>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="segments" id="segments"></div>
+  </header>
+
+  <main id="screens"></main>
+
+  <footer id="ticker">
+    <div class="ticker-label" id="tickerLabel">TONIGHT</div>
+    <div class="ticker-track"><div class="ticker-move" id="tickerMove"></div></div>
+  </footer>
+
+  <div id="goal" class="hidden"></div>
+  <div id="offair" class="hidden"></div>
+  <div id="sleep" class="hidden"></div>
+</div>
+<script src="/tv-assets/tv.js"></script>
+</body>
+</html>

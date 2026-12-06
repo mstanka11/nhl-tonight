@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NHL Tonight — Screen Preview</title>
+<style>
+  body { margin: 0; background: #0b0f17; color: #e6ecf5; font: 14px system-ui, sans-serif; }
+  header { padding: 14px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; background: #121927; border-bottom: 1px solid #1f2a3d; position: sticky; top: 0; z-index: 2; }
+  h1 { font-size: 18px; margin: 0; }
+  select, a.btn { background: #1b2840; color: #e6ecf5; border: 1px solid #2c3d5c; border-radius: 6px; padding: 6px 10px; text-decoration: none; }
+  .wrap { display: grid; grid-template-columns: repeat(auto-fill, 578px); gap: 18px; padding: 20px; justify-content: center; }
+  .card { width: 578px; }
+  .card .cap { font-weight: 600; margin-bottom: 6px; color: #8a97ad; text-transform: uppercase; letter-spacing: 1px; font-size: 12px; display: flex; justify-content: space-between; }
+  .card .cap a { color: #6fb3ff; text-transform: none; letter-spacing: 0; }
+  .frame { width: 576px; height: 324px; overflow: hidden; border: 1px solid #2c3d5c; border-radius: 8px; background: #000; }
+  .frame iframe { width: 1280px; height: 720px; border: 0; transform: scale(.45); transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NHL Tonight — screen preview</h1>
+  <label>Theme
+    <select id="theme">
+      <option value="dark-ice">Dark Ice</option>
+      <option value="team-colors">Team Colors</option>
+      <option value="broadcast">Broadcast Classic</option>
+      <option value="neon">Neon Arena</option>
+      <option value="minimal">Minimal</option>
+    </select>
+  </label>
+  <a class="btn" id="live" href="/tv" target="_blank">Open live rotation (full size) ↗</a>
+  <a class="btn" href="/">Status page</a>
+  <a class="btn" href="/settings">Settings</a>
+</header>
+<div class="wrap" id="wrap"></div>
+<script>
+const SCREENS = [
+  ['Tonight\'s slate', 'slate'],
+  ['Favorite team spotlight', 'spotlight'],
+  ['Matchup (first game)', 'matchup&i=0'],
+  ['Matchup (5th game)', 'matchup&i=5'],
+  ['Final (first final)', 'final&i=0'],
+  ['Final scores grid', 'finals'],
+  ['Standings — West', 'standings&conf=West'],
+  ['Standings — East', 'standings&conf=East'],
+  ['League leaders', 'leaders'],
+  ['Franchise history', 'history&i=0'],
+  ['No games today', 'nogames'],
+  ['Off-air (static)', 'offair']
+];
+const sel = document.getElementById('theme');
+sel.value = localStorage.getItem('nt-theme') || 'dark-ice';
+function draw() {
+  const t = sel.value;
+  localStorage.setItem('nt-theme', t);
+  document.getElementById('live').href = '/tv?theme=' + t;
+  document.getElementById('wrap').innerHTML = SCREENS.map(([name, q]) => {
+    const url = `/tv?screen=${q}&theme=${t}`;
+    return `<div class="card"><div class="cap"><span>${name}</span><a href="${url}" target="_blank">full size ↗</a></div>
+      <div class="frame"><iframe src="${url}" loading="lazy"></iframe></div></div>`;
+  }).join('');
+}
+sel.onchange = draw;
+draw();
+</script>
+</body>
+</html>

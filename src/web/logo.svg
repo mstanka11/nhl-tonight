@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="25%" r="85%">
+      <stop offset="0" stop-color="#16345c"/><stop offset="1" stop-color="#050b16"/>
+    </radialGradient>
+    <radialGradient id="puck" cx="38%" cy="32%" r="70%">
+      <stop offset="0" stop-color="#4a505b"/><stop offset="1" stop-color="#0c0d10"/>
+    </radialGradient>
+  </defs>
+  <rect x="8" y="8" width="384" height="384" rx="72" fill="url(#bg)" stroke="#74d4ff" stroke-width="8"/>
+  <ellipse cx="200" cy="150" rx="78" ry="78" fill="url(#puck)" stroke="#74d4ff" stroke-width="10"/>
+  <path d="M60 248 L340 248" stroke="#c8102e" stroke-width="6" opacity=".9"/>
+  <text x="200" y="300" text-anchor="middle" font-family="Oswald, 'DejaVu Sans Condensed', Arial Narrow, sans-serif" font-weight="700" font-size="64" letter-spacing="6" fill="#eef5ff">NHL</text>
+  <text x="200" y="354" text-anchor="middle" font-family="Oswald, 'DejaVu Sans Condensed', Arial Narrow, sans-serif" font-weight="700" font-size="46" letter-spacing="8" fill="#74d4ff">TONIGHT</text>
+</svg>

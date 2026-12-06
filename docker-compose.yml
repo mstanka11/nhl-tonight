@@ -1,0 +1,42 @@
+# NHL Tonight — pulls the published image from GitHub Container Registry.
+# Copy .env.example to .env and edit it (or set these variables in Portainer → Stack → Environment variables).
+# To build from source instead:  docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  nhl-tonight:
+    image: ${NHL_TONIGHT_IMAGE:-ghcr.io/YOUR_GITHUB_USER/nhl-tonight:latest}
+    container_name: nhl-tonight
+    restart: unless-stopped
+    ports:
+      - "${NHL_TONIGHT_PORT:-8095}:8095"
+    shm_size: "512m"                      # Chromium needs more than Docker's 64 MB default
+    environment:
+      - TZ=${TZ:-America/Denver}
+      - DISPLAY_TZ=${TZ:-America/Denver}
+      # Game data (Teamarr XMLTV) and channel numbers (Dispatcharr M3U).
+      # Not needed when the Dispatcharr plugin manages the container.
+      - XMLTV_URL=${XMLTV_URL:-}
+      - M3U_URL=${M3U_URL:-}
+      - FAVORITE_TEAM=${FAVORITE_TEAM:-COL}
+      - CHANNEL_NAME=${CHANNEL_NAME:-NHL Tonight}
+      - CHANNEL_NUMBER=${CHANNEL_NUMBER:-1001}
+      # Everything else (theme, music, goal alerts, on-demand, ...) is on the settings page
+      # http://<host>:8095/settings  or in the Dispatcharr plugin.
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,video,utility
+    volumes:
+      - ${NHL_TONIGHT_DATA:-./data}:/data
+      - ${NHL_TONIGHT_MUSIC:-./music}:/music
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # NVIDIA GPU for H.264 encoding (NVENC). Remove this block on hosts without an NVIDIA GPU;
+    # the encoder then falls back to the CPU automatically.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

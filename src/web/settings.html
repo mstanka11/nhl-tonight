@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NHL Tonight — Settings</title>
+<style>
+  :root { --bg:#0b0f17; --panel:#121927; --panel2:#0f1522; --line:#1f2a3d; --text:#e6ecf5; --muted:#8a97ad; --ok:#3ecf8e; --warn:#f5b041; --bad:#ef5350; --acc:#74d4ff; --acc2:#2f74e0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { position:sticky; top:0; z-index:5; padding:12px 22px; background:linear-gradient(90deg,#6f263d,#236192); display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:18px; }
+  header nav { margin-left:auto; display:flex; gap:14px; }
+  header nav a { color:#fff; font-weight:600; text-decoration:none; opacity:.85; } header nav a:hover, header nav a.on { opacity:1; text-decoration:underline; }
+  .wrap { display:grid; grid-template-columns: minmax(0,1fr) 600px; gap:20px; padding:20px 22px 110px; align-items:start; }
+  @media (max-width: 1250px) { .wrap { grid-template-columns: 1fr; } .side { position:static !important; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+  h2 { margin:0 0 12px; font-size:13px; color:var(--acc); text-transform:uppercase; letter-spacing:1.5px; }
+  .row { display:grid; grid-template-columns: 220px 1fr; gap:14px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row label.k { font-weight:600; }
+  .row .hint { grid-column: 2; font-size:12px; color:var(--muted); margin-top:-4px; }
+  input[type=text], input[type=number], input[type=url], select { width:100%; background:var(--panel2); color:var(--text); border:1px solid #2c3d5c; border-radius:6px; padding:7px 9px; font:inherit; }
+  input[type=number] { max-width:120px; }
+  input[type=range] { width:100%; accent-color: var(--acc); }
+  .inline { display:flex; gap:10px; align-items:center; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { display:flex; align-items:center; gap:6px; background:var(--panel2); border:1px solid #2c3d5c; border-radius:8px; padding:6px 10px; cursor:pointer; user-select:none; }
+  .chip input { accent-color: var(--acc); }
+  .seg { display:inline-flex; border:1px solid #2c3d5c; border-radius:8px; overflow:hidden; flex-wrap:wrap; }
+  .seg label { padding:6px 12px; cursor:pointer; background:var(--panel2); border-right:1px solid #2c3d5c; }
+  .seg label:last-child { border-right:0; }
+  .seg input { display:none; } .seg input:checked + span { color:#001726; }
+  .seg label:has(input:checked) { background:var(--acc); color:#001726; font-weight:600; }
+  button, .btn { background:#1b2840; color:var(--text); border:1px solid #2c3d5c; border-radius:6px; padding:7px 12px; font:inherit; cursor:pointer; text-decoration:none; display:inline-block; }
+  button:hover { border-color:var(--acc); }
+  button.primary { background:var(--acc); color:#001726; border-color:var(--acc); font-weight:700; }
+  button.danger { border-color:#6b2a33; color:#ffb3bb; }
+  .side { position:sticky; top:70px; }
+  .preview { width:576px; height:324px; overflow:hidden; border:1px solid #2c3d5c; border-radius:8px; background:#000; }
+  .preview iframe { width:1280px; height:720px; border:0; transform:scale(.45); transform-origin:0 0; }
+  .muted { color:var(--muted); } .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  table { width:100%; border-collapse:collapse; } td { padding:6px 4px; border-top:1px solid var(--line); }
+  .files { max-height:260px; overflow:auto; margin-top:8px; }
+  .savebar { position:fixed; left:0; right:0; bottom:0; padding:12px 22px; background:#0d1320ee; border-top:1px solid var(--line); display:flex; gap:12px; align-items:center; backdrop-filter: blur(6px); z-index:6; }
+  .savebar .msg { margin-left:6px; }
+  code { background:var(--panel2); padding:2px 6px; border-radius:4px; }
+  .kv { display:grid; grid-template-columns: 110px 1fr auto; gap:8px; align-items:center; padding:5px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NHL Tonight · Settings</h1>
+  <nav><a href="/">Status</a><a href="/preview">Preview</a><a href="/settings" class="on">Settings</a><a href="/tv" target="_blank">Live ↗</a></nav>
+</header>
+
+<div id="managedBanner" style="display:none;margin:16px 22px 0;padding:12px 16px;border-radius:10px;background:#3a2a0e;border:1px solid #f5b041;color:#ffe2b0"></div>
+<div class="wrap">
+<div>
+  <section>
+    <h2>Channel</h2>
+    <div class="row"><label class="k">Channel name</label><input type="text" data-k="channelName"></div>
+    <div class="row"><label class="k">Channel number</label><input type="text" data-k="channelNumber" style="max-width:140px"></div>
+    <div class="row"><label class="k">Favorite team</label><select data-k="favoriteTeam" id="favTeam"></select></div>
+    <div class="row"><label class="k">Extra channels for favorite</label><input type="text" data-k="favoriteExtraChannels" placeholder="Altitude=1000">
+      <div class="hint">Shown only on favorite-team games. Format: <code>Name=number</code>, comma-separated.</div></div>
+    <div class="row"><label class="k">Show live scores</label><label class="chip" style="width:max-content"><input type="checkbox" data-k="showLiveScores"> Show scores while games are in progress</label>
+      <div class="hint">Turn off to avoid spoilers. Final scores still show once a game ends.</div></div>
+  </section>
+
+  <section>
+    <h2>Look &amp; rotation</h2>
+    <div class="row"><label class="k">Theme</label>
+      <div class="seg" id="themeSeg">
+        <label><input type="radio" name="theme" value="dark-ice"><span>Dark Ice</span></label>
+        <label><input type="radio" name="theme" value="team-colors"><span>Team Colors</span></label>
+        <label><input type="radio" name="theme" value="broadcast"><span>Broadcast</span></label>
+        <label><input type="radio" name="theme" value="neon"><span>Neon Arena</span></label>
+        <label><input type="radio" name="theme" value="minimal"><span>Minimal</span></label>
+      </div></div>
+    <div class="row"><label class="k">Rotation indicator</label>
+      <div class="seg" id="indSeg">
+        <label><input type="radio" name="indicator" value="dots"><span>Dots</span></label>
+        <label><input type="radio" name="indicator" value="segments"><span>Segments</span></label>
+        <label><input type="radio" name="indicator" value="counter"><span>Counter (4 / 18)</span></label>
+        <label><input type="radio" name="indicator" value="none"><span>None</span></label>
+      </div>
+      <div class="hint">Shows where the current screen is in the rotation; it wraps from the last screen back to the first.</div></div>
+    <div class="row"><label class="k">Seconds per screen</label>
+      <div class="inline"><input type="range" min="6" max="30" step="1" data-k="screenSeconds" id="secs"><b id="secsOut" style="min-width:40px"></b></div>
+      <div class="hint">Slate, final scores, standings and leaders stay 3 seconds longer.</div></div>
+    <div class="row"><label class="k">Screens in rotation</label>
+      <div class="chips" id="screens"></div></div>
+  </section>
+
+  <section>
+    <h2>Game night</h2>
+    <div class="row"><label class="k">Goal alerts</label><label class="chip" style="width:max-content"><input type="checkbox" data-k="goalAlerts"> Show a full-screen GOAL! banner when anyone scores</label>
+      <div class="hint">Bigger celebration for your favorite team. Turned off automatically when live scores are hidden.</div></div>
+    <div class="row"><label class="k">Goal horn</label>
+      <div class="seg">
+        <label><input type="radio" name="goalSound" value="favorite"><span>Favorite team goals</span></label>
+        <label><input type="radio" name="goalSound" value="all"><span>Every goal</span></label>
+        <label><input type="radio" name="goalSound" value="off"><span>Off</span></label>
+      </div></div>
+    <div class="row"><label class="k">Favorite score bug</label><label class="chip" style="width:max-content"><input type="checkbox" data-k="favScoreBug"> Live score in the top-left corner during favorite-team games</label></div>
+  </section>
+
+  <section>
+    <h2>Music</h2>
+    <div class="row"><label class="k">Source</label>
+      <div class="seg">
+        <label><input type="radio" name="musicSource" value="folder"><span>Music folder</span></label>
+        <label><input type="radio" name="musicSource" value="url"><span>Stream URL</span></label>
+        <label><input type="radio" name="musicSource" value="off"><span>Off</span></label>
+      </div>
+      <div class="hint">"Music folder" uses the stream URL automatically when the folder is empty. Music is always silent while off-air.</div></div>
+    <div class="row"><label class="k">Stream URL</label><input type="url" data-k="musicUrl">
+      <div class="hint">Any MP3/AAC/Icecast stream. Default: Radiomast royalty-free stream.</div></div>
+    <div class="row"><label class="k">Volume</label>
+      <div class="inline"><input type="range" min="0" max="100" step="1" data-k="musicVolume" id="vol"><b id="volOut" style="min-width:40px"></b></div></div>
+    <div class="row"><label class="k">Now playing</label>
+      <div class="inline"><span id="nowPlaying" class="muted">…</span><button type="button" id="skip">Skip ⏭</button></div></div>
+    <div class="row"><label class="k">Music folder</label>
+      <div>
+        <div class="inline"><input type="file" id="upload" accept=".mp3,.m4a,.aac,.ogg,.opus,.flac,.wav,audio/*" multiple><span id="upMsg" class="muted"></span></div>
+        <div class="files"><table id="files"></table></div>
+        <div class="hint" style="margin-top:6px">Files live in <code>/mnt/sport-nhl-highlight/music</code> on the host — you can also copy them there directly. Free royalty-free source: Pixabay Music.</div>
+      </div></div>
+  </section>
+
+  <section>
+    <h2>Schedule</h2>
+    <div class="row"><label class="k">Off-air delay (minutes)</label><input type="number" min="0" max="240" data-k="offAirDelayMin">
+      <div class="hint">How long final scores stay on after the last game ends.</div></div>
+    <div class="row"><label class="k">Day starts at (hour)</label><input type="number" min="0" max="23" data-k="dayStartHour">
+      <div class="hint">The channel stays off-air until at least this hour (Teamarr refreshes around 7 AM).</div></div>
+    <div class="row"><label class="k">No-games day: off-air at (hour)</label><input type="number" min="0" max="23" data-k="noGamesOffAirHour"></div>
+    <div class="row"><label class="k">Force mode (testing)</label>
+      <select data-k="forceMode">
+        <option value="">Automatic (normal)</option>
+        <option value="pregame">Pregame</option><option value="live">Live</option><option value="mixed">Mixed</option>
+        <option value="results">Results</option><option value="nogames">No games</option><option value="offair">Off-air</option>
+      </select>
+      <div class="hint">Remember to set back to Automatic.</div></div>
+  </section>
+
+  <section>
+    <h2>Data sources</h2>
+    <div class="row"><label class="k">Teamarr XMLTV URL</label><input type="url" data-k="xmltvUrl"></div>
+    <div class="row"><label class="k">Dispatcharr M3U URL</label><input type="url" data-k="m3uUrl">
+      <div class="hint">Used for channel numbers (matched by channel name).</div></div>
+    <div class="row"><label class="k">Guide refresh (minutes)</label><input type="number" min="1" max="240" data-k="xmltvRefreshMin"></div>
+    <div class="row"><label class="k">M3U refresh (minutes)</label><input type="number" min="1" max="240" data-k="m3uRefreshMin"></div>
+    <div class="row"><label class="k">Live score refresh (seconds)</label><input type="number" min="15" max="300" data-k="espnLiveRefreshSec"></div>
+    <div class="row"><label class="k"></label><div><button type="button" id="refreshNow">Refresh all data now</button> <span id="refMsg" class="muted"></span></div></div>
+  </section>
+
+  <section>
+    <h2>Video stream</h2>
+    <div class="row"><label class="k">Status</label><div id="streamStatus" class="muted">…</div></div>
+    <div class="row"><label class="k">When to run</label>
+      <div class="seg">
+        <label><input type="radio" name="streamMode" value="on-demand"><span>On demand (saves CPU)</span></label>
+        <label><input type="radio" name="streamMode" value="always"><span>Always on</span></label>
+      </div>
+      <div class="hint">On demand: the encoder starts when Dispatcharr/a player connects (picture in ~2–3 s) and stops after the last viewer leaves.</div></div>
+    <div class="row"><label class="k">Stop after (minutes idle)</label><input type="number" min="0" max="120" data-k="idleStopMin">
+      <div class="hint">On-demand only. A short delay avoids restarts when flipping channels.</div></div>
+    <div class="row"><label class="k">Encoder</label>
+      <select data-k="videoEncoder" style="max-width:320px">
+        <option value="auto">Auto (NVIDIA GPU, CPU fallback)</option>
+        <option value="h264_nvenc">NVIDIA GPU only (h264_nvenc)</option>
+        <option value="libx264">CPU (libx264)</option>
+      </select></div>
+    <div class="row"><label class="k">Video bitrate (kbps)</label><input type="number" min="1000" max="12000" step="250" data-k="videoBitrateK">
+      <div class="hint">Encoder and bitrate changes apply after restarting the stream (a few seconds of interruption).</div></div>
+    <div class="row"><label class="k"></label><div><button type="button" id="restart" class="danger">Restart stream</button> <span id="rsMsg" class="muted"></span></div></div>
+  </section>
+
+  <section>
+    <h2>Links for Dispatcharr / players</h2>
+    <div id="links"></div>
+  </section>
+</div>
+
+<div class="side">
+  <section>
+    <h2>Live preview <span class="muted" style="text-transform:none;letter-spacing:0">— updates before you save</span></h2>
+    <div class="preview"><iframe id="pv" src="about:blank"></iframe></div>
+    <div class="muted" style="margin-top:8px;font-size:12px">This is the real rotation with your unsaved theme and indicator. Save to send it to the TV stream.</div>
+  </section>
+</div>
+</div>
+
+<div class="savebar">
+  <button class="primary" id="save">Save settings</button>
+  <button id="revert">Discard changes</button>
+  <span class="msg muted" id="saveMsg"></span>
+  <span style="margin-left:auto"></span>
+  <button class="danger" id="reset" title="Delete saved settings and go back to the docker-compose values">Reset to compose defaults</button>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SCREENS = [['slate','Tonight\'s slate'],['spotlight','Favorite spotlight'],['matchups','Matchups'],['goalies','Tonight\'s goalies'],['finals','Finals'],['standings','Standings'],['leaders','League leaders'],['history','Franchise history'],['ticker','Score ticker']];
+let saved = null, dirty = false;
+
+function setDirty(d) { dirty = d; $('#saveMsg').textContent = d ? 'Unsaved changes' : ''; $('#saveMsg').className = 'msg ' + (d ? 'warn' : 'muted'); }
+
+function fill(s) {
+  for (const el of $$('[data-k]')) {
+    const k = el.dataset.k; let v = s[k];
+    if (k === 'favoriteExtraChannels') v = (v || []).map(x => `${x.name}=${x.chno}`).join(', ');
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+  }
+  for (const name of ['theme', 'indicator', 'musicSource', 'goalSound', 'streamMode']) {
+    const r = $(`input[name="${name}"][value="${s[name]}"]`); if (r) r.checked = true;
+  }
+  $('#screens').innerHTML = SCREENS.map(([k, l]) => `<label class="chip"><input type="checkbox" data-screen="${k}" ${(s.screens || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('');
+  $('#secsOut').textContent = s.screenSeconds + ' s'; $('#volOut').textContent = s.musicVolume;
+  updatePreview();
+}
+
+function collect() {
+  const out = {};
+  for (const el of $$('[data-k]')) out[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
+  for (const name of ['theme', 'indicator', 'musicSource', 'goalSound', 'streamMode']) { const r = $(`input[name="${name}"]:checked`); if (r) out[name] = r.value; }
+  out.screens = Object.fromEntries($$('[data-screen]').map(c => [c.dataset.screen, c.checked]));
+  return out;
+}
+
+let pvTimer = null;
+function updatePreview() {
+  clearTimeout(pvTimer);
+  pvTimer = setTimeout(() => {
+    const c = collect();
+    const url = `/tv?theme=${encodeURIComponent(c.theme)}&indicator=${encodeURIComponent(c.indicator)}`;
+    if ($('#pv').getAttribute('src') !== url) $('#pv').setAttribute('src', url);
+  }, 250);
+}
+
+async function loadAll() {
+  const [s, meta] = await Promise.all([fetch('/api/settings').then(r => r.json()), fetch('/api/settings/meta').then(r => r.json())]);
+  saved = s;
+  const mg = meta.managed;
+  if (mg) {
+    $('#managedBanner').style.display = 'block';
+    $('#managedBanner').innerHTML = `<b>Managed by Dispatcharr.</b> Settings come from the NHL Tonight plugin in Dispatcharr (last sync ${esc(new Date(mg.at).toLocaleString())}). Change them there — edits here would be overwritten within a minute. Buttons like Skip, Restart and music uploads still work here.`;
+    $('#save').disabled = true; $('#reset').disabled = true; $('#save').title = 'Managed by Dispatcharr';
+  }
+  $('#favTeam').innerHTML = (meta.teams.length ? meta.teams : [{ abbr: s.favoriteTeam, name: s.favoriteTeam }])
+    .map(t => `<option value="${esc(t.abbr)}">${esc(t.name)} (${esc(t.abbr)})</option>`).join('');
+  fill(s); setDirty(false);
+  const base = location.origin;
+  $('#links').innerHTML = [['Stream', '/stream.ts'], ['Guide (XMLTV)', '/epg.xml'], ['Logo', '/logo.png'], ['One-channel M3U', '/playlist.m3u']]
+    .map(([n, p]) => `<div class="kv"><b>${n}</b><code>${esc(base + p)}</code><button type="button" data-copy="${esc(base + p)}">Copy</button></div>`).join('') +
+    `<div class="muted" style="margin-top:6px">Guide channel id: <code>${esc(s.epgChannelId)}</code></div>`;
+  for (const b of $$('[data-copy]')) b.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); };
+  refreshLive();
+}
+
+async function refreshLive() {
+  try {
+    const [st, mf] = await Promise.all([fetch('/api/stream').then(r => r.json()), fetch('/api/music/files').then(r => r.json())]);
+    const ok = st.state === 'running' && st.lastOutputAgoSec !== null && st.lastOutputAgoSec < 10;
+    $('#streamStatus').innerHTML = `<span class="${ok ? 'ok' : (st.state === 'standby' ? 'muted' : 'warn')}">${ok ? '● running' : st.state === 'standby' ? '○ standby (waiting for a viewer)' : esc(st.state)}</span> · ${esc(st.mode)} · encoder <b class="${st.encoder === 'h264_nvenc' ? 'ok' : 'warn'}">${esc(st.encoder || '…')}</b> · ${st.outputKbps ?? 0} kbps · ${st.viewers} watching · restarts ${st.restarts}`;
+    const m = st.music || {};
+    $('#nowPlaying').textContent = m.playing ? `♪ ${m.playing}` : 'Nothing playing (off-air, music off, or starting)';
+    $('#files').innerHTML = mf.files.length
+      ? mf.files.map(f => `<tr><td>${f.name === mf.playing ? '♪ ' : ''}${esc(f.name)}</td><td class="muted" style="width:70px">${f.mb} MB</td><td style="width:80px"><button type="button" class="danger" data-del="${esc(f.name)}">Delete</button></td></tr>`).join('')
+      : `<tr><td class="muted">No files yet — the stream URL is used instead.</td></tr>`;
+    for (const b of $$('[data-del]')) b.onclick = async () => { if (!confirm(`Delete ${b.dataset.del}?`)) return; await fetch('/api/music/files/' + encodeURIComponent(b.dataset.del), { method: 'DELETE' }); refreshLive(); };
+  } catch (e) { $('#streamStatus').textContent = 'Status unavailable: ' + e.message; }
+}
+setInterval(refreshLive, 5000);
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'upload') return;
+  if (e.target.id === 'secs') $('#secsOut').textContent = e.target.value + ' s';
+  if (e.target.id === 'vol') $('#volOut').textContent = e.target.value;
+  setDirty(true); updatePreview();
+});
+document.addEventListener('change', e => { if (e.target.id !== 'upload') { setDirty(true); updatePreview(); } });
+
+$('#save').onclick = async () => {
+  $('#saveMsg').textContent = 'Saving…';
+  const r = await fetch('/api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(collect()) }).then(r => r.json());
+  saved = r.settings; fill(saved); setDirty(false);
+  $('#saveMsg').textContent = r.needsStreamRestart ? 'Saved. Restart the stream to apply the video change.' : `Saved${r.changed.length ? ' (' + r.changed.join(', ') + ')' : ''}. The TV picks it up within ~20 s.`;
+  $('#saveMsg').className = 'msg ' + (r.needsStreamRestart ? 'warn' : 'ok');
+};
+$('#revert').onclick = () => { fill(saved); setDirty(false); };
+$('#reset').onclick = async () => {
+  if (!confirm('Delete all saved settings and go back to the docker-compose values?')) return;
+  const r = await fetch('/api/settings/reset', { method: 'POST' }).then(r => r.json());
+  saved = r.settings; fill(saved); setDirty(false); $('#saveMsg').textContent = 'Reset to compose defaults.';
+};
+$('#skip').onclick = async () => { await fetch('/api/music/next', { method: 'POST' }); setTimeout(refreshLive, 2500); };
+$('#refreshNow').onclick = async () => { $('#refMsg').textContent = 'Refreshing…'; await fetch('/api/refresh', { method: 'POST' }); $('#refMsg').textContent = 'Done.'; };
+$('#restart').onclick = async () => { if (!confirm('Restart the video stream? Viewers will see a short interruption.')) return; await fetch('/api/stream/restart', { method: 'POST' }); $('#rsMsg').textContent = 'Restarting… back in about 15 seconds.'; };
+$('#upload').onchange = async e => {
+  const files = [...e.target.files];
+  for (let i = 0; i < files.length; i++) {
+    $('#upMsg').textContent = `Uploading ${i + 1} of ${files.length}: ${files[i].name}…`;
+    const r = await fetch('/api/music/upload?name=' + encodeURIComponent(files[i].name), { method: 'PUT', body: files[i] });
+    if (!r.ok) { $('#upMsg').textContent = `Failed: ${files[i].name} — ${(await r.json()).error}`; return; }
+  }
+  $('#upMsg').textContent = `Uploaded ${files.length} file${files.length === 1 ? '' : 's'}.`; e.target.value = ''; refreshLive();
+};
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+loadAll();
+</script>
+</body>
+</html>

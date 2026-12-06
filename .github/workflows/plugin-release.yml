@@ -1,0 +1,49 @@
+# Packages the Dispatcharr plugin and attaches it to a GitHub Release.
+# Push a tag like  plugin-v1.0.0  (it must match "version" in dispatcharr-plugin/nhl_tonight/plugin.json).
+# The release asset URL is what the Dispatcharr plugin registry downloads:
+#   https://github.com/<owner>/<repo>/releases/download/plugin-v{version}/nhl-tonight-plugin.zip
+name: Release Dispatcharr plugin
+
+on:
+  push:
+    tags: ['plugin-v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches plugin.json version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          want="${GITHUB_REF_NAME#plugin-v}"
+          have=$(python3 -c "import json;print(json.load(open('dispatcharr-plugin/nhl_tonight/plugin.json'))['version'])")
+          test "$want" = "$have" || { echo "Tag $want != plugin.json $have"; exit 1; }
+
+      - name: Build zip (one plugin folder, one plugin.json)
+        run: |
+          cd dispatcharr-plugin
+          find nhl_tonight -name '__pycache__' -prune -exec rm -rf {} +
+          zip -r ../nhl-tonight-plugin.zip nhl_tonight
+          cd .. && unzip -l nhl-tonight-plugin.zip
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: nhl-tonight-plugin.zip
+          name: Dispatcharr plugin ${{ github.ref_name }}
+          body: |
+            NHL Tonight companion plugin for Dispatcharr 0.34+.
+            Import via Dispatcharr → Plugins → Import Plugin, or install from the Plugin Hub.
+            Requires the NHL Tonight container (see README).
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nhl-tonight-plugin
+          path: nhl-tonight-plugin.zip
