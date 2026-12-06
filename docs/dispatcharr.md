@@ -17,7 +17,17 @@ music) stays in the container.
 | **Buttons** | Push settings now · Container status · Refresh game data · Skip music track · Restart video stream |
 | **Capabilities** | `outbound_network` (talk to the container), `persistent_service` (the sync service) |
 
-### Install
+### Install from the plugin repository (gets updates automatically)
+
+1. Dispatcharr → **Plugins → Repositories → Add**, URL:
+   `https://github.com/mstanka11/nhl-tonight/releases/download/plugin-repo/manifest.json`
+2. **NHL Tonight** appears under the available plugins → **Install**. New versions show an **Update** button.
+   If the plugin was imported by hand before, installing from the repository takes it over; its settings are kept.
+3. Continue with step 3 below.
+
+The repository is unsigned, so Dispatcharr may label it as not verified; that is expected for a personal repository.
+
+### Install from a zip
 
 1. Download `nhl-tonight-plugin.zip` from this repository's
    [Releases](https://github.com/mstanka11/nhl-tonight/releases) (or install from Dispatcharr's Plugin Hub

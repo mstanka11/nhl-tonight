@@ -1,5 +1,10 @@
 # Changelog
 
+## Plugin repository
+- The plugin release workflow now also publishes a Dispatcharr **plugin repository** (release `plugin-repo`).
+  Add `https://github.com/mstanka11/nhl-tonight/releases/download/plugin-repo/manifest.json` in Dispatcharr →
+  Plugins → Repositories to install and update the plugin from there.
+
 ## App 1.0.3 / Plugin 1.0.2
 - New option **Timer bar** (settings page, `PROGRESS_BAR`, plugin): the line under the header that fills
   until the next screen can be **Full** (as before), **Subtle** (thin and faint) or **Off**.

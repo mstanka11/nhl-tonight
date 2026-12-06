@@ -80,6 +80,16 @@ https://github.com/your-github-username/nhl-tonight/releases/download/plugin-v1.
 ```
 Anyone can import that zip in Dispatcharr → Plugins → Import Plugin.
 
+The same workflow also refreshes this project's **own Dispatcharr plugin repository**: the release tagged
+`plugin-repo` (a pre-release, so it never shows as the latest app release) holds `manifest.json` (the catalog),
+`plugin-manifest.json` (every released version with download URL and SHA-256) and `logo.png`. They are built by
+`scripts/build_plugin_repo.py`. Add it in Dispatcharr → Plugins → Repositories:
+
+```
+https://github.com/your-github-username/nhl-tonight/releases/download/plugin-repo/manifest.json
+```
+The GitHub repository must be **public** for Dispatcharr to download these files.
+
 ## 4. Submitting to the Dispatcharr plugin registry (Plugin Hub)
 
 The [Dispatcharr Plugins](https://github.com/Dispatcharr/Plugins) repository is the official registry. Listed
