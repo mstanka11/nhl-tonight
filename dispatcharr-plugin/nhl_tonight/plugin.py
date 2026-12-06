@@ -15,7 +15,7 @@ import time
 
 import requests
 
-PLUGIN_VERSION = "1.0.0"
+PLUGIN_VERSION = "1.0.1"
 SYNC_SECONDS = 60          # how often the service checks for changes
 HEARTBEAT_SECONDS = 600    # push even without changes this often
 HTTP_TIMEOUT = 8
@@ -98,6 +98,7 @@ def build_fields(epg_options=None, epg_default="none", group_options=None, group
          "options": _opts([("folder", "Music folder (stream URL if empty)"), ("url", "Stream URL"), ("off", "Off")])},
         {"id": "music_url", "label": "Music stream URL", "type": "string", "default": "https://streams.radiomast.io/ref-128k-mp3-stereo", "section": "sec_music"},
         {"id": "music_volume", "label": "Music volume (0-100)", "type": "number", "default": 35, "section": "sec_music"},
+        {"id": "off_air_music", "label": "Keep music playing on the off-air (That's a wrap) screen", "type": "boolean", "default": False, "section": "sec_music"},
 
         {"id": "sec_schedule", "type": "section", "label": "Schedule", "collapsed": True},
         {"id": "off_air_delay_min", "label": "Final scores stay on for (minutes)", "type": "number", "default": 60, "section": "sec_schedule"},
@@ -232,6 +233,7 @@ class Plugin:
             "screens": {k: (k in screens_on) for k, _ in SCREENS},
             "goalAlerts": bool(s.get("goal_alerts")), "goalSound": s.get("goal_sound"), "favScoreBug": bool(s.get("fav_score_bug")),
             "musicSource": s.get("music_source"), "musicUrl": s.get("music_url") or "", "musicVolume": _num(s.get("music_volume"), 35),
+            "offAirMusic": bool(s.get("off_air_music")),
             "offAirDelayMin": _num(s.get("off_air_delay_min"), 60), "dayStartHour": _num(s.get("day_start_hour"), 7),
             "noGamesOffAirHour": _num(s.get("no_games_offair_hour"), 23),
             "forceMode": "" if (s.get("force_mode") or "auto") == "auto" else s.get("force_mode"),

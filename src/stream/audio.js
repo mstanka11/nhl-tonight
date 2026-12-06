@@ -113,7 +113,7 @@ class Audio {
 
   wanted() {
     const c = this.getCfg();
-    return c.musicSource !== 'off' && this.getMode() !== 'offair' && this.isActive();
+    return c.musicSource !== 'off' && (this.getMode() !== 'offair' || c.offAirMusic === true) && this.isActive();
   }
 
   // ---- goal horn ----

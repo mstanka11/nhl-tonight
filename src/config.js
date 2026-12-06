@@ -65,6 +65,7 @@ const defaults = {
   musicDir: process.env.MUSIC_DIR || '/music',
   musicUrl: process.env.MUSIC_URL || 'https://streams.radiomast.io/ref-128k-mp3-stereo',
   musicVolume: envNum('MUSIC_VOLUME', 35),               // 0-100
+  offAirMusic: envBool('OFFAIR_MUSIC', false),          // keep the music playing on the off-air screen
   forceMode: process.env.FORCE_MODE || null, // pregame | live | mixed | results | nogames | offair
   testNow: process.env.TEST_NOW || null       // ISO time to pretend "now" is (testing only)
 };

@@ -410,3 +410,32 @@ body { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: anti
 /* ---- sleeping (on-demand, nobody watching) ---- */
 #sleep { position: absolute; inset: 0; z-index: 50; background: #000; }
 body.asleep #stage > *:not(#sleep) { display: none !important; }
+
+/* ---- off-air: next slate ---- */
+#offair { justify-content: flex-start; padding: 46px 60px 40px; gap: 30px; }
+.oa-top { display: flex; align-items: center; gap: 28px; align-self: flex-start; text-align: left; }
+.oa-top .oa-puck { width: 92px; height: 92px; flex: none; }
+.oa-top .oa-brand { margin-top: 0; font-size: 18px; letter-spacing: 6px; color: var(--muted); }
+.oa-top .oa-title { margin-top: 6px; font-size: 76px; }
+.oa-top .oa-sub { margin-top: 6px; font-size: 22px; }
+.oa-body { display: grid; grid-template-columns: 1fr 340px; gap: 24px; width: 100%; flex: 1; min-height: 0; }
+.oa-body:not(:has(.oa-fav)) { grid-template-columns: 1fr; }
+.oa-slate { padding: 18px 22px; text-align: left; overflow: hidden; }
+.oa-games { display: grid; gap: 4px 28px; margin-top: 12px; }
+.oa-game { display: grid; grid-template-columns: 92px 1fr; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.oa-game .t { font: 600 17px var(--head); color: var(--accent); }
+.oa-game .m { display: flex; align-items: center; gap: 9px; font: 600 20px var(--head); letter-spacing: .5px; }
+.oa-game .m img { width: 30px; height: 30px; }
+.oa-game .at { color: var(--muted); font-size: 14px; }
+.oa-fav { padding: 18px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 45%, transparent), var(--panel) 75%); }
+.oa-fav-m { display: flex; align-items: center; gap: 16px; margin-top: 14px; font: 600 22px var(--head); color: var(--muted); }
+.oa-fav-m img { width: 92px; height: 92px; }
+.oa-fav-t { font: 700 24px var(--head); margin-top: 12px; text-transform: uppercase; letter-spacing: 1px; }
+
+.oa-games.roomy .oa-game { padding: 11px 0; }
+.oa-games.roomy .oa-game .t { font-size: 21px; }
+.oa-games.roomy .oa-game .m { font-size: 25px; gap: 12px; }
+.oa-games.roomy .oa-game .m img { width: 40px; height: 40px; }
+.oa-games.roomy { grid-template-columns: 1fr !important; }
+.oa-games.roomy .oa-game { grid-template-columns: 120px 1fr; }

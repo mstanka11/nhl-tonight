@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "NHL Tonight",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Companion for the NHL Tonight info channel: creates the channel, guide and stream, and keeps the container's settings and channel numbers in sync.",
   "author": "NHL Tonight",
   "capabilities": [
@@ -468,6 +468,13 @@
       "label": "Music volume (0-100)",
       "type": "number",
       "default": 35,
+      "section": "sec_music"
+    },
+    {
+      "id": "off_air_music",
+      "label": "Keep music playing on the off-air (That's a wrap) screen",
+      "type": "boolean",
+      "default": false,
       "section": "sec_music"
     },
     {

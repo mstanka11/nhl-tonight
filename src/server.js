@@ -78,7 +78,7 @@ app.get('/api/settings/meta', (req, res) => res.json({
   mode: state.store.lastState ? state.store.lastState.mode : null,
   managed: state.store.managed
 }));
-const MUSIC_KEYS = ['musicSource', 'musicUrl', 'musicVolume', 'musicDir'];
+const MUSIC_KEYS = ['musicSource', 'musicUrl', 'musicVolume', 'musicDir', 'offAirMusic'];
 const VIDEO_KEYS = ['videoEncoder', 'videoBitrateK'];
 // apply a settings patch and its side effects (used by the settings page and the Dispatcharr plugin)
 async function applySettings(raw) {

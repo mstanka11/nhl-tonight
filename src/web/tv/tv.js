@@ -458,21 +458,35 @@
 
   function offairHtml() {
     const nx = data.next, f = data.favorite;
-    const first = nx && nx.games.length ? [...nx.games].sort((a, b) => new Date(a.start) - new Date(b.start))[0] : null;
-    return `<div class="oa-puck"></div>
-      <div class="oa-brand">${esc((data.settings.channelName || 'NHL Tonight').toUpperCase())}</div>
-      <div class="oa-title">That's a wrap</div>
-      <div class="oa-sub">${nx && nx.dateKey === data.today ? 'Back later today with the full slate' : 'Tune back tomorrow for the full slate'}</div>
-      <div class="oa-cards">
-        ${first ? `<div class="panel oa-card"><div class="label">Next puck drop · ${esc(nx.dateText)}</div>
-          <div class="v">${img(lg(first.away))}${esc(first.away.abbr)} @ ${esc(first.home.abbr)}${img(lg(first.home))}</div>
-          <div class="muted" style="margin-top:4px">${esc(first.startText)} ${esc(tzAbbr())} · ${nx.games.length} game${nx.games.length === 1 ? '' : 's'}</div></div>` : ''}
-        ${f.next ? `<div class="panel oa-card"><div class="label">${esc(f.shortName || f.abbr)} next game</div>
-          <div class="v">${img(lg(f))}${f.next.home ? 'vs' : '@'} ${esc(f.next.opp.abbr)}${img(lg(f.next.opp))}</div>
-          <div class="muted" style="margin-top:4px">${esc(f.next.dayText)} · ${esc(f.next.timeText)} ${esc(tzAbbr())}</div>
-          <div style="margin-top:8px">${countdown(f.next.start, 'until puck drop', true)}</div></div>` : ''}
+    const games = nx ? [...nx.games].sort((a, b) => new Date(a.start) - new Date(b.start)) : [];
+    const later = nx && nx.dateKey === data.today;
+    const list = games.slice(0, 16);
+    const cols = list.length > 8 ? 2 : 1;
+    const row = g => `<div class="oa-game">
+        <span class="t">${esc(g.startText)}</span>
+        <span class="m">${img(lg(g.away))}<b>${esc(g.away && g.away.abbr)}</b><span class="at">@</span><b>${esc(g.home && g.home.abbr)}</b>${img(lg(g.home))}</span>
+      </div>`;
+    return `<div class="oa-top">
+        <div class="oa-puck"></div>
+        <div><div class="oa-brand">${esc((data.settings.channelName || 'NHL Tonight').toUpperCase())} · CH ${esc(data.settings.channelNumber)}</div>
+          <div class="oa-title">That's a wrap</div>
+          <div class="oa-sub">${later ? 'Back later today with the full slate' : 'Tune back tomorrow for the full slate'}</div></div>
       </div>
-      <div class="oa-ch">CH ${esc(data.settings.channelNumber)}</div>`;
+      <div class="oa-body">
+        <div class="panel oa-slate">
+          <div class="label">${nx ? `Next game day · ${esc(nx.dateText)} · ${games.length} game${games.length === 1 ? '' : 's'} · times ${esc(tzAbbr())}` : 'Next game day'}</div>
+          ${list.length ? `<div class="oa-games ${list.length <= 8 ? 'roomy' : ''}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${Math.ceil(list.length / cols)},auto);grid-auto-flow:column">${list.map(row).join('')}</div>`
+            : '<div class="muted" style="margin-top:14px;font-size:18px">The next game day has not been posted yet.</div>'}
+          ${games.length > 16 ? `<div class="muted" style="margin-top:8px">+ ${games.length - 16} more</div>` : ''}
+        </div>
+        ${f.next ? `<div class="panel oa-fav" style="--tc:${f.color || 'var(--accent-2)'}">
+          <div class="label">${esc(f.shortName || f.abbr)} next game</div>
+          <div class="oa-fav-m">${img(lg(f))}<span>${f.next.home ? 'vs' : '@'}</span>${img(lg(f.next.opp))}</div>
+          <div class="oa-fav-t">${esc(f.next.opp.name || f.next.opp.abbr)}</div>
+          <div class="muted">${esc(f.next.dayText)} · ${esc(f.next.timeText)} ${esc(tzAbbr())}</div>
+          <div style="margin-top:14px">${countdown(f.next.start, 'until puck drop', true)}</div>
+        </div>` : ''}
+      </div>`;
   }
 
   // ---------------------------------------------------------------- playlist

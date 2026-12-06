@@ -13,7 +13,7 @@ is the source of truth.
 | `live` | At least one game in progress | Live games first, then upcoming, finals; goal alerts; score bug |
 | `mixed` | Some finals, others still to come, none live | Same, with a final-scores grid |
 | `results` | All games final | Final-scores grid and a final card per game |
-| `offair` | `OFFAIR_DELAY_MIN` after the last final, until `DAY_START_HOUR` and the new guide | Static "That's a wrap" screen, silent |
+| `offair` | `OFFAIR_DELAY_MIN` after the last final, until `DAY_START_HOUR` and the new guide | Static "That's a wrap" screen with the next game day's slate; silent unless **Off-air music** is on |
 | `nogames` | No NHL games today | Next game day, spotlight, standings, leaders, history |
 
 - A game counts as **finished** when its guide slot has ended **and** ESPN marks it final (whichever is later).
@@ -42,6 +42,7 @@ is the source of truth.
 | Music source | `MUSIC_SOURCE` | `folder` | `folder` (uses URL when empty), `url`, `off` |
 | Music stream URL | `MUSIC_URL` | Radiomast royalty-free stream | Any MP3/AAC/Icecast URL |
 | Music volume | `MUSIC_VOLUME` | 35 | 0–100 |
+| Off-air music | `OFFAIR_MUSIC` | false | Keep music playing on the off-air screen |
 | Off-air delay (min) | `OFFAIR_DELAY_MIN` | 60 | |
 | Day starts at (hour) | `DAY_START_HOUR` | 7 | |
 | No-games day off-air hour | `NO_GAMES_OFFAIR_HOUR` | 23 | |

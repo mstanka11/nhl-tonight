@@ -1,5 +1,12 @@
 # Changelog
 
+## App 1.0.1 / Plugin 1.0.1
+- Off-air screen: after midnight it now shows **today's** games as the next game day (it skipped to the
+  following day before Teamarr's morning refresh), and lists the full next slate (up to 16 games) next to the
+  favorite team's next game.
+- New option **Off-air music** (settings page, `OFFAIR_MUSIC`, plugin): keep the music playing on the
+  "That's a wrap" screen. Off by default.
+
 ## App 1.0.0 / Plugin 1.0.0 — first public release
 
 **Channel**

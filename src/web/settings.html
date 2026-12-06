@@ -114,9 +114,11 @@
         <label><input type="radio" name="musicSource" value="url"><span>Stream URL</span></label>
         <label><input type="radio" name="musicSource" value="off"><span>Off</span></label>
       </div>
-      <div class="hint">"Music folder" uses the stream URL automatically when the folder is empty. Music is always silent while off-air.</div></div>
+      <div class="hint">"Music folder" uses the stream URL automatically when the folder is empty.</div></div>
     <div class="row"><label class="k">Stream URL</label><input type="url" data-k="musicUrl">
       <div class="hint">Any MP3/AAC/Icecast stream. Default: Radiomast royalty-free stream.</div></div>
+    <div class="row"><label class="k">Off-air music</label><label class="chip" style="width:max-content"><input type="checkbox" data-k="offAirMusic"> Keep playing music on the "That's a wrap" screen</label>
+      <div class="hint">Off by default (off-air is usually silent).</div></div>
     <div class="row"><label class="k">Volume</label>
       <div class="inline"><input type="range" min="0" max="100" step="1" data-k="musicVolume" id="vol"><b id="volOut" style="min-width:40px"></b></div></div>
     <div class="row"><label class="k">Now playing</label>

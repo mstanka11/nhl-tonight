@@ -386,9 +386,11 @@ function buildState() {
   }
   if (c.forceMode) { reason = `FORCED (actual: ${mode} — ${reason})`; mode = c.forceMode; }
 
-  // next game day after the slate (for off-air / no-games screens)
+  // next game day (for off-air / no-games screens). Start at the slate's own day when none of its
+  // games have started — e.g. after midnight the slate is "today" but Teamarr hasn't listed it yet.
   let next = null;
-  for (let i = 1; i <= 7 && !next; i++) {
+  const fromToday = !games.length || games.every(g => g.phase === 'upcoming');
+  for (let i = fromToday ? 0 : 1; i <= 7 && !next; i++) {
     const s = eventsSummary(T.addDays(slateKey, i));
     if (s && s.games.length) next = s;
   }
