@@ -102,7 +102,6 @@
 
   function updateHeader() {
     document.getElementById('brandName').textContent = (data.settings.channelName || 'NHL Tonight').toUpperCase();
-    document.getElementById('brandSub').textContent = 'CH ' + (data.settings.channelNumber || '');
     const b = document.getElementById('modeBadge');
     b.textContent = MODE_LABEL[data.mode] || data.mode;
     b.className = 'mode-badge' + (data.mode === 'live' ? ' live' : '');
@@ -468,7 +467,7 @@
       </div>`;
     return `<div class="oa-top">
         <div class="oa-puck"></div>
-        <div><div class="oa-brand">${esc((data.settings.channelName || 'NHL Tonight').toUpperCase())} · CH ${esc(data.settings.channelNumber)}</div>
+        <div><div class="oa-brand">${esc((data.settings.channelName || 'NHL Tonight').toUpperCase())}</div>
           <div class="oa-title">That's a wrap</div>
           <div class="oa-sub">${later ? 'Back later today with the full slate' : 'Tune back tomorrow for the full slate'}</div></div>
       </div>
@@ -658,12 +657,12 @@
       const a = g.away, h = g.home;
       const scored = g.phase !== 'upcoming' && !g.scoresHidden && a.score != null;
       const st = g.isFinal ? (g.statusText || 'Final')
-        : g.phase === 'upcoming' ? `${g.startText} · ${(g.channels[0] && 'CH ' + g.channels[0].chno) || ''}`
+        : g.phase === 'upcoming' ? g.startText
         : g.phase === 'live' ? (g.scoresHidden ? 'LIVE' : g.statusText) : (g.statusText || 'Final');
       items.push(`<span class="tk">${img(lg(a), '')}<span class="${loser(g, 'away') ? 'lz' : 'w'}">${esc(a.abbr)}${scored ? ' ' + a.score : ''}</span>
         <span class="muted">${scored ? '–' : '@'}</span>
         <span class="${loser(g, 'home') ? 'lz' : 'w'}">${scored ? h.score + ' ' : ''}${esc(h.abbr)}</span>${img(lg(h), '')}
-        <span class="st ${g.phase === 'live' && !g.isFinal ? 'live' : ''}">${esc(st)}</span></span>`);
+        <span class="st ${g.phase === 'live' && !g.isFinal ? 'live' : ''}">${esc(st)}</span>${g.phase === 'upcoming' && !g.isFinal ? chips(g.channels, 1) : ''}</span>`);
     }
     for (const gr of data.standings || []) {
       const top = gr.entries[0];

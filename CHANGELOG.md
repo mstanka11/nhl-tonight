@@ -1,5 +1,10 @@
 # Changelog
 
+## App 1.0.2
+- Game channel numbers are larger on every screen (slate, matchup, goalies) and now appear as a
+  channel tag in the bottom ticker for upcoming games.
+- The channel's own number (CH 1001) is no longer shown in the header or on the off-air screen.
+
 ## App 1.0.1 / Plugin 1.0.1
 - Off-air screen: after midnight it now shows **today's** games as the next game day (it skipped to the
   following day before Teamarr's morning refresh), and lists the full next slate (up to 16 games) next to the
