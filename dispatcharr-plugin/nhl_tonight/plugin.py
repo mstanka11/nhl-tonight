@@ -15,7 +15,7 @@ import time
 
 import requests
 
-PLUGIN_VERSION = "1.0.2"
+PLUGIN_VERSION = "1.0.3"
 SYNC_SECONDS = 60          # how often the service checks for changes
 HEARTBEAT_SECONDS = 600    # push even without changes this often
 HTTP_TIMEOUT = 8
@@ -35,6 +35,20 @@ SCREENS = [
     ("slate", "Tonight's slate"), ("spotlight", "Favorite spotlight"), ("matchups", "Matchups"),
     ("goalies", "Tonight's goalies"), ("finals", "Finals"), ("standings", "Standings"),
     ("leaders", "League leaders"), ("history", "Franchise history"), ("ticker", "Score ticker"),
+]
+
+
+TIME_ZONES = [
+    ("container", "Container setting (TZ variable)"),
+    ("America/St_Johns", "Newfoundland"), ("America/Halifax", "Atlantic (Halifax)"),
+    ("America/New_York", "Eastern (New York, Toronto)"), ("America/Chicago", "Central (Chicago, Dallas)"),
+    ("America/Winnipeg", "Central (Winnipeg)"), ("America/Denver", "Mountain (Denver)"),
+    ("America/Edmonton", "Mountain (Calgary, Edmonton)"), ("America/Phoenix", "Arizona (no DST)"),
+    ("America/Los_Angeles", "Pacific (Los Angeles, Seattle)"), ("America/Vancouver", "Pacific (Vancouver)"),
+    ("America/Anchorage", "Alaska"), ("Pacific/Honolulu", "Hawaii"),
+    ("Europe/London", "UK (London)"), ("Europe/Berlin", "Central Europe (Berlin, Prague)"),
+    ("Europe/Stockholm", "Sweden (Stockholm)"), ("Europe/Helsinki", "Finland (Helsinki)"),
+    ("Australia/Sydney", "Australia (Sydney)"), ("UTC", "UTC"),
 ]
 
 
@@ -103,6 +117,13 @@ def build_fields(epg_options=None, epg_default="none", group_options=None, group
         {"id": "off_air_music", "label": "Keep music playing on the off-air (That's a wrap) screen", "type": "boolean", "default": False, "section": "sec_music"},
 
         {"id": "sec_schedule", "type": "section", "label": "Schedule", "collapsed": True},
+        {"id": "time_zone", "label": "Time zone", "type": "select", "default": "container", "section": "sec_schedule",
+         "options": _opts(TIME_ZONES),
+         "help_text": "Times on screen and in the guide, and when the day starts. 'Container setting' keeps the TZ variable of the container."},
+        {"id": "time_zone_other", "label": "Other time zone (optional)", "type": "string", "default": "", "section": "sec_schedule",
+         "placeholder": "e.g. America/Regina", "help_text": "Any IANA time zone name; overrides the list above when filled in."},
+        {"id": "time_format", "label": "Clock", "type": "select", "default": "12h", "section": "sec_schedule",
+         "options": _opts([("12h", "12-hour (7:05 PM)"), ("24h", "24-hour (19:05)")])},
         {"id": "off_air_delay_min", "label": "Final scores stay on for (minutes)", "type": "number", "default": 60, "section": "sec_schedule"},
         {"id": "day_start_hour", "label": "Day starts at (hour, 0-23)", "type": "number", "default": 7, "section": "sec_schedule"},
         {"id": "no_games_offair_hour", "label": "No-games day: off-air at (hour)", "type": "number", "default": 23, "section": "sec_schedule"},
@@ -241,7 +262,11 @@ class Plugin:
             "forceMode": "" if (s.get("force_mode") or "auto") == "auto" else s.get("force_mode"),
             "streamMode": s.get("stream_mode"), "idleStopMin": _num(s.get("idle_stop_min"), 3),
             "videoEncoder": s.get("video_encoder"), "videoBitrateK": _num(s.get("video_bitrate_k"), 4000),
+            "timeFormat": "24h" if s.get("time_format") == "24h" else "12h",
         }
+        tz = (s.get("time_zone_other") or "").strip() or (s.get("time_zone") or "container")
+        if tz != "container":
+            out["timezone"] = tz
         url = (s.get("teamarr_url_override") or "").strip()
         if not url:
             src = self._teamarr_source(s)

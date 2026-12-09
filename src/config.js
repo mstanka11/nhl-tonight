@@ -25,10 +25,18 @@ function parseExtraChannels(s) {
   }).filter(c => c.name && c.chno);
 }
 
+// returns the IANA time zone name if Node knows it, else ''
+function validTz(z) {
+  z = String(z || '').trim();
+  if (!z) return '';
+  try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch { return ''; }
+}
+
 const defaults = {
   xmltvUrl: process.env.XMLTV_URL || '',               // Teamarr XMLTV (or set by the Dispatcharr plugin)
   m3uUrl: process.env.M3U_URL || '',
-  timezone: process.env.DISPLAY_TZ || 'America/Denver',
+  timezone: validTz(process.env.DISPLAY_TZ) || validTz(process.env.TZ) || 'America/Denver', // IANA name
+  timeFormat: process.env.TIME_FORMAT === '24h' ? '24h' : '12h',   // 12h (7:05 PM) | 24h (19:05)
   favoriteTeam: (process.env.FAVORITE_TEAM || 'COL').toUpperCase(),
   favoriteExtraChannels: parseExtraChannels(process.env.FAVORITE_EXTRA_CHANNELS),
   channelName: process.env.CHANNEL_NAME || 'NHL Tonight',
@@ -117,10 +125,12 @@ function coerce(patch) {
     else if (typeof d === 'boolean') out[k] = v === true || v === 'true' || v === 'on' || v === 1;
     else if (k === 'screens') out[k] = { ...current.screens, ...(v || {}) };
     else if (k === 'favoriteExtraChannels') out[k] = Array.isArray(v) ? v.filter(x => x && x.name && x.chno) : parseExtraChannels(String(v || ''));
+    else if (k === 'timezone') { const z = validTz(v); if (z) out[k] = z; else if (v) console.warn(`[config] unknown time zone "${v}" ignored`); }
+    else if (k === 'timeFormat') out[k] = v === '24h' ? '24h' : '12h';
     else if (d === null) out[k] = (v === '' || v === 'auto' || v === null) ? null : v;
     else out[k] = String(v ?? '').trim();
   }
   return out;
 }
 
-module.exports = { load, save, get, reset, coerce, defaults, DATA_DIR };
+module.exports = { load, save, get, reset, coerce, defaults, DATA_DIR, validTz };

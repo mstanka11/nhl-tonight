@@ -1,4 +1,5 @@
-// Time helpers. All display times are converted to the configured timezone (America/Denver by default).
+// Time helpers. All display times are converted to the configured time zone (setting `timezone`, America/Denver
+// by default) and shown in the configured clock style (setting `timeFormat`, 12h by default).
 
 // XMLTV format: "20261205160000 +0000"
 function parseXmltvDate(s) {
@@ -28,10 +29,18 @@ function localHour(date, tz) {
   return Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(date));
 }
 
-// "7:05 PM"
+// clock style from settings: '12h' (default) or '24h'
+function timeFormat() {
+  try { return require('../config').get().timeFormat === '24h' ? '24h' : '12h'; } catch { return '12h'; }
+}
+
+// "7:05 PM" (12-hour) or "19:05" (24-hour)
 function fmtTime(date, tz) {
   if (!date) return '';
-  return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(date);
+  const opts = timeFormat() === '24h'
+    ? { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+    : { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true };
+  return new Intl.DateTimeFormat('en-US', opts).format(date);
 }
 
 // "Saturday, December 5"
@@ -47,4 +56,4 @@ function tzAbbr(date, tz) {
   return (parts.find(p => p.type === 'timeZoneName') || {}).value || '';
 }
 
-module.exports = { parseXmltvDate, dateKey, addDays, localHour, fmtTime, fmtDateLong, tzAbbr };
+module.exports = { parseXmltvDate, dateKey, addDays, localHour, fmtTime, fmtDateLong, tzAbbr, timeFormat };

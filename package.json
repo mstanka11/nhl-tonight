@@ -1,6 +1,6 @@
 {
   "name": "nhl-tonight",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "NHL Tonight - IPTV info channel for today's NHL games",
   "main": "src/server.js",
   "private": true,

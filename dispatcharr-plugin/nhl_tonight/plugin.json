@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "NHL Tonight",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Companion for the NHL Tonight info channel: creates the channel, guide and stream, and keeps the container's settings and channel numbers in sync.",
   "author": "NHL Tonight",
   "capabilities": [
@@ -503,6 +503,118 @@
       "type": "section",
       "label": "Schedule",
       "collapsed": true
+    },
+    {
+      "id": "time_zone",
+      "label": "Time zone",
+      "type": "select",
+      "default": "container",
+      "section": "sec_schedule",
+      "options": [
+        {
+          "value": "container",
+          "label": "Container setting (TZ variable)"
+        },
+        {
+          "value": "America/St_Johns",
+          "label": "Newfoundland"
+        },
+        {
+          "value": "America/Halifax",
+          "label": "Atlantic (Halifax)"
+        },
+        {
+          "value": "America/New_York",
+          "label": "Eastern (New York, Toronto)"
+        },
+        {
+          "value": "America/Chicago",
+          "label": "Central (Chicago, Dallas)"
+        },
+        {
+          "value": "America/Winnipeg",
+          "label": "Central (Winnipeg)"
+        },
+        {
+          "value": "America/Denver",
+          "label": "Mountain (Denver)"
+        },
+        {
+          "value": "America/Edmonton",
+          "label": "Mountain (Calgary, Edmonton)"
+        },
+        {
+          "value": "America/Phoenix",
+          "label": "Arizona (no DST)"
+        },
+        {
+          "value": "America/Los_Angeles",
+          "label": "Pacific (Los Angeles, Seattle)"
+        },
+        {
+          "value": "America/Vancouver",
+          "label": "Pacific (Vancouver)"
+        },
+        {
+          "value": "America/Anchorage",
+          "label": "Alaska"
+        },
+        {
+          "value": "Pacific/Honolulu",
+          "label": "Hawaii"
+        },
+        {
+          "value": "Europe/London",
+          "label": "UK (London)"
+        },
+        {
+          "value": "Europe/Berlin",
+          "label": "Central Europe (Berlin, Prague)"
+        },
+        {
+          "value": "Europe/Stockholm",
+          "label": "Sweden (Stockholm)"
+        },
+        {
+          "value": "Europe/Helsinki",
+          "label": "Finland (Helsinki)"
+        },
+        {
+          "value": "Australia/Sydney",
+          "label": "Australia (Sydney)"
+        },
+        {
+          "value": "UTC",
+          "label": "UTC"
+        }
+      ],
+      "help_text": "Times on screen and in the guide, and when the day starts. 'Container setting' keeps the TZ variable of the container."
+    },
+    {
+      "id": "time_zone_other",
+      "label": "Other time zone (optional)",
+      "type": "string",
+      "default": "",
+      "section": "sec_schedule",
+      "placeholder": "e.g. America/Regina",
+      "help_text": "Any IANA time zone name; overrides the list above when filled in."
+    },
+    {
+      "id": "time_format",
+      "label": "Clock",
+      "type": "select",
+      "default": "12h",
+      "section": "sec_schedule",
+      "options": [
+        {
+          "value": "12h",
+          "label": "12-hour (7:05 PM)"
+        },
+        {
+          "value": "24h",
+          "label": "24-hour (19:05)"
+        }
+      ]
     },
     {
       "id": "off_air_delay_min",

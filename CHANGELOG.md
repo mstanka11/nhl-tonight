@@ -1,5 +1,10 @@
 # Changelog
 
+## App 1.0.4 / Plugin 1.0.3
+- **Time zone** is now a setting (settings page and plugin: Schedule → Time zone), with common zones listed first
+  and every IANA zone available; the plugin's *Container setting* keeps the `TZ` variable. Unknown names are ignored.
+- **Clock**: 12-hour (7:05 PM) or 24-hour (19:05) for every time on screen and in the guide (`TIME_FORMAT`).
+
 ## Plugin repository
 - The plugin release workflow now also publishes a Dispatcharr **plugin repository** (release `plugin-repo`).
   Add `https://github.com/mstanka11/nhl-tonight/releases/download/plugin-repo/manifest.json` in Dispatcharr →

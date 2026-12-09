@@ -3,7 +3,7 @@
 # To build from source instead:  docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 services:
   nhl-tonight:
-    image: ${NHL_TONIGHT_IMAGE:-ghcr.io/YOUR_GITHUB_USER/nhl-tonight:latest}
+    image: ${NHL_TONIGHT_IMAGE:-ghcr.io/mstanka11/nhl-tonight:latest}
     container_name: nhl-tonight
     restart: unless-stopped
     ports:
@@ -12,6 +12,7 @@ services:
     environment:
       - TZ=${TZ:-America/Denver}
       - DISPLAY_TZ=${TZ:-America/Denver}
+      - TIME_FORMAT=${TIME_FORMAT:-12h}         # 12h | 24h
       # Game data (Teamarr XMLTV) and channel numbers (Dispatcharr M3U).
       # Not needed when the Dispatcharr plugin manages the container.
       - XMLTV_URL=${XMLTV_URL:-}

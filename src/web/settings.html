@@ -140,6 +140,13 @@
 
   <section>
     <h2>Schedule</h2>
+    <div class="row"><label class="k">Time zone</label><select data-k="timezone" id="tzSel" style="max-width:360px"></select>
+      <div class="hint">All times on screen and in the guide, and when the day starts, use this time zone.</div></div>
+    <div class="row"><label class="k">Clock</label>
+      <div class="seg">
+        <label><input type="radio" name="timeFormat" value="12h"><span>12-hour (7:05 PM)</span></label>
+        <label><input type="radio" name="timeFormat" value="24h"><span>24-hour (19:05)</span></label>
+      </div></div>
     <div class="row"><label class="k">Off-air delay (minutes)</label><input type="number" min="0" max="240" data-k="offAirDelayMin">
       <div class="hint">How long final scores stay on after the last game ends.</div></div>
     <div class="row"><label class="k">Day starts at (hour)</label><input type="number" min="0" max="23" data-k="dayStartHour">
@@ -225,7 +232,7 @@ function fill(s) {
     if (k === 'favoriteExtraChannels') v = (v || []).map(x => `${x.name}=${x.chno}`).join(', ');
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
   }
-  for (const name of ['theme', 'indicator', 'progressBar', 'musicSource', 'goalSound', 'streamMode']) {
+  for (const name of ['theme', 'indicator', 'progressBar', 'timeFormat', 'musicSource', 'goalSound', 'streamMode']) {
     const r = $(`input[name="${name}"][value="${s[name]}"]`); if (r) r.checked = true;
   }
   $('#screens').innerHTML = SCREENS.map(([k, l]) => `<label class="chip"><input type="checkbox" data-screen="${k}" ${(s.screens || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('');
@@ -236,7 +243,7 @@ function fill(s) {
 function collect() {
   const out = {};
   for (const el of $$('[data-k]')) out[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
-  for (const name of ['theme', 'indicator', 'progressBar', 'musicSource', 'goalSound', 'streamMode']) { const r = $(`input[name="${name}"]:checked`); if (r) out[name] = r.value; }
+  for (const name of ['theme', 'indicator', 'progressBar', 'timeFormat', 'musicSource', 'goalSound', 'streamMode']) { const r = $(`input[name="${name}"]:checked`); if (r) out[name] = r.value; }
   out.screens = Object.fromEntries($$('[data-screen]').map(c => [c.dataset.screen, c.checked]));
   return out;
 }
@@ -262,6 +269,12 @@ async function loadAll() {
   }
   $('#favTeam').innerHTML = (meta.teams.length ? meta.teams : [{ abbr: s.favoriteTeam, name: s.favoriteTeam }])
     .map(t => `<option value="${esc(t.abbr)}">${esc(t.name)} (${esc(t.abbr)})</option>`).join('');
+  const common = meta.commonTimezones || [], all = meta.timezones || [];
+  const known = new Set([...common.map(c => c[0]), ...all]);
+  $('#tzSel').innerHTML =
+    (known.has(s.timezone) ? '' : `<option value="${esc(s.timezone)}">${esc(s.timezone)}</option>`) +
+    `<optgroup label="Common">${common.map(([z, n]) => `<option value="${esc(z)}">${esc(n)} — ${esc(z)}</option>`).join('')}</optgroup>` +
+    `<optgroup label="All time zones">${all.map(z => `<option value="${esc(z)}">${esc(z)}</option>`).join('')}</optgroup>`;
   fill(s); setDirty(false);
   const base = location.origin;
   $('#links').innerHTML = [['Stream', '/stream.ts'], ['Guide (XMLTV)', '/epg.xml'], ['Logo', '/logo.png'], ['One-channel M3U', '/playlist.m3u']]

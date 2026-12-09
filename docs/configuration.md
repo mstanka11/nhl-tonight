@@ -28,6 +28,8 @@ is the source of truth.
 | Dispatcharr M3U URL | `M3U_URL` | — | Channel numbers, matched by channel name (the plugin replaces this) |
 | Channel name / number | `CHANNEL_NAME` / `CHANNEL_NUMBER` | NHL Tonight / 1001 | Shown on screen, in the guide and M3U |
 | Guide channel id | `EPG_CHANNEL_ID` | `nhl-tonight` | |
+| Time zone | `TZ` | `America/Denver` | Any IANA name (`America/New_York`, `Europe/Stockholm`, …). Used for every time on screen and in the guide, and for when the day starts. Settings page: **Schedule → Time zone**; plugin: **Schedule → Time zone** (*Container setting* keeps `TZ`) |
+| Clock | `TIME_FORMAT` | `12h` | `12h` (7:05 PM) or `24h` (19:05) |
 | Public base URL | `PUBLIC_URL` | (request host) | Used for logo/stream links in the guide and M3U |
 | Favorite team | `FAVORITE_TEAM` | `COL` | ESPN abbreviation |
 | Extra channels for favorite | `FAVORITE_EXTRA_CHANNELS` | — | e.g. `Altitude=1000` |

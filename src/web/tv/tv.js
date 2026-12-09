@@ -129,7 +129,8 @@
     tickCountdowns();
     const now = new Date(Date.now() + clockOffset);
     const tz = data.timezone;
-    document.getElementById('clock').textContent = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(now);
+    const h24 = data.settings && data.settings.timeFormat === '24h';
+    document.getElementById('clock').textContent = new Intl.DateTimeFormat('en-US', h24 ? { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(now);
     document.getElementById('dateText').textContent = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric' }).format(now) + ' · ' + tzAbbr();
   }
 

@@ -76,8 +76,18 @@ app.get('/api/settings/meta', (req, res) => res.json({
   music: pipeline.audio.status(),
   stream: pipeline.status(),
   mode: state.store.lastState ? state.store.lastState.mode : null,
-  managed: state.store.managed
+  managed: state.store.managed,
+  timezones: (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []),
+  commonTimezones: COMMON_TZ
 }));
+const COMMON_TZ = [
+  ['America/St_Johns', 'Newfoundland'], ['America/Halifax', 'Atlantic (Halifax)'], ['America/New_York', 'Eastern (New York, Toronto)'],
+  ['America/Chicago', 'Central (Chicago, Dallas)'], ['America/Winnipeg', 'Central (Winnipeg)'], ['America/Denver', 'Mountain (Denver)'],
+  ['America/Edmonton', 'Mountain (Calgary, Edmonton)'], ['America/Phoenix', 'Arizona (no DST)'], ['America/Los_Angeles', 'Pacific (Los Angeles, Seattle)'],
+  ['America/Vancouver', 'Pacific (Vancouver)'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii'],
+  ['Europe/London', 'UK (London)'], ['Europe/Berlin', 'Central Europe (Berlin, Prague)'], ['Europe/Stockholm', 'Sweden (Stockholm)'],
+  ['Europe/Helsinki', 'Finland (Helsinki)'], ['Australia/Sydney', 'Australia (Sydney)'], ['UTC', 'UTC']
+];
 const MUSIC_KEYS = ['musicSource', 'musicUrl', 'musicVolume', 'musicDir', 'offAirMusic'];
 const VIDEO_KEYS = ['videoEncoder', 'videoBitrateK'];
 // apply a settings patch and its side effects (used by the settings page and the Dispatcharr plugin)

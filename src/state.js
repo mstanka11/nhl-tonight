@@ -587,7 +587,7 @@ function tvPayload() {
     standings: store.standings.groups.map(gr => ({ name: gr.name, entries: gr.entries.map(e => ({ ...e, playingToday: games.some(g => g.home.abbr === e.abbr || g.away.abbr === e.abbr) })) })),
     goals: (c.goalAlerts && c.showLiveScores) ? store.goals : [],
     leaders: store.leaders.boards.map(b => ({ ...b, list: b.list.map(x => ({ ...x, teamLogo: (teamsById[x.teamId] || {}).logoDark || null })) })),
-    settings: { ...st.settings, theme: c.theme, screenSeconds: c.screenSeconds, screens: c.screens, indicator: c.indicator, progressBar: c.progressBar, favScoreBug: c.favScoreBug, goalAlerts: c.goalAlerts }
+    settings: { ...st.settings, theme: c.theme, screenSeconds: c.screenSeconds, screens: c.screens, indicator: c.indicator, progressBar: c.progressBar, timeFormat: c.timeFormat, favScoreBug: c.favScoreBug, goalAlerts: c.goalAlerts }
   };
 }
 
