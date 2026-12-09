@@ -1,7 +1,7 @@
 node_modules/
 package-lock.json
-data/
-music/
+/data/
+/music/
 *.zip
 __pycache__/
 .env

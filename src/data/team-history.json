@@ -1,0 +1,416 @@
+{
+ "_note": "Team history facts. Copy to /data/team-history.json to edit. Cups current through the 2026 Final.",
+ "teams": {
+  "ANA": {
+   "name": "Anaheim Ducks",
+   "founded": 1993,
+   "story": "Joined the NHL in 1993 as the Mighty Ducks of Anaheim",
+   "cups": 1,
+   "cupYears": [
+    2007
+   ],
+   "lastCup": 2007,
+   "arena": "Honda Center"
+  },
+  "BOS": {
+   "name": "Boston Bruins",
+   "founded": 1924,
+   "story": "First U.S.-based team in the NHL",
+   "cups": 6,
+   "cupYears": [
+    1929,
+    1939,
+    1941,
+    1970,
+    1972,
+    2011
+   ],
+   "lastCup": 2011,
+   "arena": "TD Garden"
+  },
+  "BUF": {
+   "name": "Buffalo Sabres",
+   "founded": 1970,
+   "story": "Joined the NHL in the 1970 expansion",
+   "cups": 0,
+   "cupYears": [],
+   "lastCup": null,
+   "arena": "KeyBank Center"
+  },
+  "CGY": {
+   "name": "Calgary Flames",
+   "founded": 1972,
+   "story": "Founded as the Atlanta Flames; moved to Calgary in 1980",
+   "cups": 1,
+   "cupYears": [
+    1989
+   ],
+   "lastCup": 1989,
+   "arena": "Scotiabank Saddledome"
+  },
+  "CAR": {
+   "name": "Carolina Hurricanes",
+   "founded": 1972,
+   "story": "Began as the WHA's New England Whalers, then the NHL's Hartford Whalers (1979); Carolina since 1997",
+   "cups": 2,
+   "cupYears": [
+    2006,
+    2026
+   ],
+   "lastCup": 2026,
+   "arena": "Lenovo Center"
+  },
+  "CHI": {
+   "name": "Chicago Blackhawks",
+   "founded": 1926,
+   "story": "One of the NHL's Original Six",
+   "cups": 6,
+   "cupYears": [
+    1934,
+    1938,
+    1961,
+    2010,
+    2013,
+    2015
+   ],
+   "lastCup": 2015,
+   "arena": "United Center"
+  },
+  "COL": {
+   "name": "Colorado Avalanche",
+   "founded": 1972,
+   "story": "Began as the WHA's Quebec Nordiques, joined the NHL in 1979, moved to Denver in 1995",
+   "cups": 3,
+   "cupYears": [
+    1996,
+    2001,
+    2022
+   ],
+   "lastCup": 2022,
+   "arena": "Ball Arena"
+  },
+  "CBJ": {
+   "name": "Columbus Blue Jackets",
+   "founded": 2000,
+   "story": "Joined the NHL in the 2000 expansion",
+   "cups": 0,
+   "cupYears": [],
+   "lastCup": null,
+   "arena": "Nationwide Arena"
+  },
+  "DAL": {
+   "name": "Dallas Stars",
+   "founded": 1967,
+   "story": "Founded as the Minnesota North Stars; moved to Dallas in 1993",
+   "cups": 1,
+   "cupYears": [
+    1999
+   ],
+   "lastCup": 1999,
+   "arena": "American Airlines Center"
+  },
+  "DET": {
+   "name": "Detroit Red Wings",
+   "founded": 1926,
+   "story": "One of the NHL's Original Six",
+   "cups": 11,
+   "cupYears": [
+    1936,
+    1937,
+    1943,
+    1950,
+    1952,
+    1954,
+    1955,
+    1997,
+    1998,
+    2002,
+    2008
+   ],
+   "lastCup": 2008,
+   "arena": "Little Caesars Arena"
+  },
+  "EDM": {
+   "name": "Edmonton Oilers",
+   "founded": 1972,
+   "story": "WHA charter team; joined the NHL in 1979",
+   "cups": 5,
+   "cupYears": [
+    1984,
+    1985,
+    1987,
+    1988,
+    1990
+   ],
+   "lastCup": 1990,
+   "arena": "Rogers Place"
+  },
+  "FLA": {
+   "name": "Florida Panthers",
+   "founded": 1993,
+   "story": "Joined the NHL in 1993; back-to-back champions in 2024 and 2025",
+   "cups": 2,
+   "cupYears": [
+    2024,
+    2025
+   ],
+   "lastCup": 2025,
+   "arena": "Amerant Bank Arena"
+  },
+  "LA": {
+   "name": "Los Angeles Kings",
+   "founded": 1967,
+   "story": "Part of the NHL's 1967 expansion",
+   "cups": 2,
+   "cupYears": [
+    2012,
+    2014
+   ],
+   "lastCup": 2014,
+   "arena": "Crypto.com Arena"
+  },
+  "MIN": {
+   "name": "Minnesota Wild",
+   "founded": 2000,
+   "story": "Joined the NHL in the 2000 expansion",
+   "cups": 0,
+   "cupYears": [],
+   "lastCup": null,
+   "arena": "Grand Casino Arena"
+  },
+  "MTL": {
+   "name": "Montreal Canadiens",
+   "founded": 1909,
+   "story": "Oldest franchise in the NHL, with a record 24 Stanley Cups",
+   "cups": 24,
+   "cupYears": [
+    1916,
+    1924,
+    1930,
+    1931,
+    1944,
+    1946,
+    1953,
+    1956,
+    1957,
+    1958,
+    1959,
+    1960,
+    1965,
+    1966,
+    1968,
+    1969,
+    1971,
+    1973,
+    1976,
+    1977,
+    1978,
+    1979,
+    1986,
+    1993
+   ],
+   "lastCup": 1993,
+   "arena": "Bell Centre"
+  },
+  "NSH": {
+   "name": "Nashville Predators",
+   "founded": 1998,
+   "story": "Joined the NHL in 1998",
+   "cups": 0,
+   "cupYears": [],
+   "lastCup": null,
+   "arena": "Bridgestone Arena"
+  },
+  "NJ": {
+   "name": "New Jersey Devils",
+   "founded": 1974,
+   "story": "Founded as the Kansas City Scouts, then the Colorado Rockies; New Jersey since 1982",
+   "cups": 3,
+   "cupYears": [
+    1995,
+    2000,
+    2003
+   ],
+   "lastCup": 2003,
+   "arena": "Prudential Center"
+  },
+  "NYI": {
+   "name": "New York Islanders",
+   "founded": 1972,
+   "story": "Won four straight Stanley Cups from 1980 to 1983",
+   "cups": 4,
+   "cupYears": [
+    1980,
+    1981,
+    1982,
+    1983
+   ],
+   "lastCup": 1983,
+   "arena": "UBS Arena"
+  },
+  "NYR": {
+   "name": "New York Rangers",
+   "founded": 1926,
+   "story": "One of the NHL's Original Six",
+   "cups": 4,
+   "cupYears": [
+    1928,
+    1933,
+    1940,
+    1994
+   ],
+   "lastCup": 1994,
+   "arena": "Madison Square Garden"
+  },
+  "OTT": {
+   "name": "Ottawa Senators",
+   "founded": 1992,
+   "story": "Modern franchise joined the NHL in 1992",
+   "cups": 0,
+   "cupYears": [],
+   "lastCup": null,
+   "arena": "Canadian Tire Centre"
+  },
+  "PHI": {
+   "name": "Philadelphia Flyers",
+   "founded": 1967,
+   "story": "Part of the NHL's 1967 expansion",
+   "cups": 2,
+   "cupYears": [
+    1974,
+    1975
+   ],
+   "lastCup": 1975,
+   "arena": "Xfinity Mobile Arena"
+  },
+  "PIT": {
+   "name": "Pittsburgh Penguins",
+   "founded": 1967,
+   "story": "Part of the NHL's 1967 expansion",
+   "cups": 5,
+   "cupYears": [
+    1991,
+    1992,
+    2009,
+    2016,
+    2017
+   ],
+   "lastCup": 2017,
+   "arena": "PPG Paints Arena"
+  },
+  "SJ": {
+   "name": "San Jose Sharks",
+   "founded": 1991,
+   "story": "Joined the NHL in 1991",
+   "cups": 0,
+   "cupYears": [],
+   "lastCup": null,
+   "arena": "SAP Center"
+  },
+  "SEA": {
+   "name": "Seattle Kraken",
+   "founded": 2021,
+   "story": "The NHL's 32nd franchise, debuting in 2021",
+   "cups": 0,
+   "cupYears": [],
+   "lastCup": null,
+   "arena": "Climate Pledge Arena"
+  },
+  "STL": {
+   "name": "St. Louis Blues",
+   "founded": 1967,
+   "story": "Part of the NHL's 1967 expansion",
+   "cups": 1,
+   "cupYears": [
+    2019
+   ],
+   "lastCup": 2019,
+   "arena": "Enterprise Center"
+  },
+  "TB": {
+   "name": "Tampa Bay Lightning",
+   "founded": 1992,
+   "story": "Joined the NHL in 1992",
+   "cups": 3,
+   "cupYears": [
+    2004,
+    2020,
+    2021
+   ],
+   "lastCup": 2021,
+   "arena": "Benchmark International Arena"
+  },
+  "TOR": {
+   "name": "Toronto Maple Leafs",
+   "founded": 1917,
+   "story": "Original Six club, first known as the Toronto Arenas",
+   "cups": 13,
+   "cupYears": [
+    1918,
+    1922,
+    1932,
+    1942,
+    1945,
+    1947,
+    1948,
+    1949,
+    1951,
+    1962,
+    1963,
+    1964,
+    1967
+   ],
+   "lastCup": 1967,
+   "arena": "Scotiabank Arena"
+  },
+  "UTA": {
+   "name": "Utah Mammoth",
+   "founded": 2024,
+   "story": "Debuted in 2024 as the Utah Hockey Club; became the Mammoth in 2025",
+   "cups": 0,
+   "cupYears": [],
+   "lastCup": null,
+   "arena": "Delta Center"
+  },
+  "VAN": {
+   "name": "Vancouver Canucks",
+   "founded": 1970,
+   "story": "Joined the NHL in the 1970 expansion",
+   "cups": 0,
+   "cupYears": [],
+   "lastCup": null,
+   "arena": "Rogers Arena"
+  },
+  "VGK": {
+   "name": "Vegas Golden Knights",
+   "founded": 2017,
+   "story": "Reached the Stanley Cup Final in their first season",
+   "cups": 1,
+   "cupYears": [
+    2023
+   ],
+   "lastCup": 2023,
+   "arena": "T-Mobile Arena"
+  },
+  "WSH": {
+   "name": "Washington Capitals",
+   "founded": 1974,
+   "story": "Joined the NHL in 1974",
+   "cups": 1,
+   "cupYears": [
+    2018
+   ],
+   "lastCup": 2018,
+   "arena": "Capital One Arena"
+  },
+  "WPG": {
+   "name": "Winnipeg Jets",
+   "founded": 1999,
+   "story": "Founded as the Atlanta Thrashers; moved to Winnipeg in 2011",
+   "cups": 0,
+   "cupYears": [],
+   "lastCup": null,
+   "arena": "Canada Life Centre"
+  }
+ }
+}
