@@ -76,7 +76,7 @@ function teamCell(t) {
 async function load() {
   try {
     const s = await (await fetch('/api/state')).json();
-    document.getElementById('title').textContent = `${s.settings.channelName} · CH ${s.settings.channelNumber}`;
+    document.getElementById('title').textContent = `${s.settings.channelName} · CH ${s.settings.channelNumber}` + (s.version ? ` · v${s.version}` : '');
     document.getElementById('mode').textContent = s.mode;
     document.getElementById('now').textContent = s.nowText;
     document.getElementById('reason').textContent = s.modeReason;

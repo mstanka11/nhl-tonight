@@ -90,8 +90,17 @@ async function refreshEspn() {
   const tz = cfg.get().timezone;
   const today = T.dateKey(now(), tz);
   const keys = [T.addDays(today, -1), today, T.addDays(today, 1)];
+  // Today's board is always re-fetched. Yesterday's and tomorrow's only when they are stale (idle interval) or
+  // still have a game in progress / about to start (late games run past midnight), so fast live polling
+  // doesn't re-download boards that cannot change.
+  const idleMs = cfg.get().espnIdleRefreshMin * MIN;
+  const active = k => ((store.boards[k] || {}).events || [])
+    .some(e => e.state === 'in' || (e.state === 'pre' && e.date - now() < 15 * MIN));
   try {
-    for (const k of keys) await refreshBoard(k);
+    for (const k of keys) {
+      const b = store.boards[k];
+      if (k === today || !b || Date.now() - b.at >= idleMs * 0.9 || active(k)) await refreshBoard(k);
+    }
     // look further ahead (up to 7 days) for the next game day if tomorrow is empty
     if (!store.boards[keys[2]].events.length) {
       for (let i = 2; i <= 7; i++) {
@@ -439,6 +448,8 @@ function buildState() {
 
 // ---- scheduler ----
 const due = { xmltv: 0, m3u: 0, espn: 0, teams: 0, standings: 0, leaders: 0, summaries: 0 };
+// +/-10 % random spread so the many copies of this app don't all hit ESPN at the same moment
+const jit = ms => Math.round(ms * (0.9 + Math.random() * 0.2));
 let running = false;
 
 async function tick() {
@@ -449,17 +460,17 @@ async function tick() {
     const t = Date.now();
     if (t >= due.xmltv) { await refreshXmltv(); due.xmltv = t + c.xmltvRefreshMin * MIN; }
     if (t >= due.m3u) { await refreshM3u(); due.m3u = t + c.m3uRefreshMin * MIN; }
-    if (t >= due.teams) { await refreshTeams(); due.teams = t + 24 * 60 * MIN; }
+    if (t >= due.teams) { await refreshTeams(); due.teams = t + jit(24 * 60 * MIN); }
     if (t >= due.espn) {
       await refreshEspn();
       const s = buildState();
       const busy = s.counts.live > 0 || s.games.some(g => g.phase === 'upcoming' && g.start - now() < 15 * MIN);
-      due.espn = t + (busy ? c.espnLiveRefreshSec * 1000 : c.espnIdleRefreshMin * MIN);
+      due.espn = t + jit(busy ? c.espnLiveRefreshSec * 1000 : c.espnIdleRefreshMin * MIN);
     }
-    if (t >= due.standings) { await refreshStandings(); due.standings = t + c.standingsRefreshMin * MIN; }
-    if (t >= due.leaders) { await refreshLeaders(); due.leaders = t + 60 * MIN; }
+    if (t >= due.standings) { await refreshStandings(); due.standings = t + jit(c.standingsRefreshMin * MIN); }
+    if (t >= due.leaders) { await refreshLeaders(); due.leaders = t + jit(60 * MIN); }
     buildState();
-    if (t >= due.summaries) { await refreshSummaries(); due.summaries = t + 60 * 1000; }
+    if (t >= due.summaries) { await refreshSummaries(); due.summaries = t + jit(60 * 1000); }
   } catch (e) {
     console.error('[state] tick error:', e);
   } finally {
@@ -471,7 +482,7 @@ function start() {
   initClock();
   loadHistory();
   tick();
-  setInterval(tick, 15000);
+  setInterval(tick, 5000);   // fine-grained so the jittered schedules land close to their target times
 }
 
 function refreshAll() {

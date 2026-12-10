@@ -33,6 +33,15 @@
 
 - **Timing:** ESPN refreshes every 30 s while games are live (15 min otherwise); summaries every 2 min live,
   once after final; standings and leaders hourly; Teamarr guide every 15 min.
+- **Being polite to ESPN** (an unofficial API with no published limits):
+  - one set of requests per container, however many people watch (everything is served from a cache);
+  - during live polling only today's scoreboard is re-fetched; yesterday's and tomorrow's only when stale or
+    while a game on them is still in progress (late games run past midnight);
+  - every schedule has ±10 % random spread so copies of the app don't hit ESPN in lock-step;
+  - an HTTP 429 or 5xx pauses requests to that host (Retry-After, else 30 s / 60 s doubling, max 15 min);
+  - requests identify themselves with a `nhl-tonight/<version>` User-Agent.
+  Typical load: about 30–40 requests an hour when idle, roughly 200–300 an hour on a busy live night.
+- **Logs:** every line starts with a timestamp in the configured time zone; the first line shows the version.
 - **A/V sync:** the PCM pump writes audio at exactly real-time rate with silence filling gaps, so the encoder
   never stalls when a track ends or a music stream drops.
 - **Fast tune-in:** the last ~3 s of output is buffered; a new viewer starts at the latest keyframe with fresh

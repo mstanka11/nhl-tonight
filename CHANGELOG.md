@@ -1,5 +1,12 @@
 # Changelog
 
+## App 1.0.5
+- Gentler on ESPN: live polling re-fetches only today's scoreboard (yesterday's/tomorrow's only when stale or
+  still in progress), schedules get ±10 % random spread, and HTTP 429/5xx answers pause requests to that host
+  (Retry-After, else 30 s / 60 s doubling, max 15 min). The User-Agent names the app version.
+- Every log line now starts with a timestamp (configured time zone).
+- The version is logged at start-up and shown on the status page and in `/api/health`.
+
 ## App 1.0.4 / Plugin 1.0.3
 - Fix: the team history screen was missing from the published image (`.gitignore` excluded `src/data/`,
   so `team-history.json` never reached GitHub). The ignore rules now only cover the top-level `data/` and `music/`.

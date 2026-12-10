@@ -1,5 +1,6 @@
 // NHL Tonight - web server (port 8095)
 // Step 4: data service, screens (/tv, /preview) and the MPEG-TS video stream (/stream.ts).
+require('./util/log');                 // timestamps on every log line
 const path = require('path');
 const express = require('express');
 const cfg = require('./config');
@@ -10,6 +11,8 @@ const fs = require('fs');
 const { execFile } = require('child_process');
 
 cfg.load();
+const VERSION = require('../package.json').version;
+console.log(`[server] NHL Tonight v${VERSION} starting (Node ${process.version}, time zone ${cfg.get().timezone})`);
 const PORT = Number(process.env.PORT || 8095);
 const app = express();
 app.use(express.json());
@@ -62,11 +65,11 @@ state.onGoal(g => {
 });
 app.post('/api/stream/restart', (req, res) => { pipeline.encoder = null; pipeline.restart('requested from settings'); res.json({ ok: true }); });
 app.post('/api/music/next', (req, res) => { pipeline.audio.reload(); res.json({ ok: true }); });
-app.get('/api/state', (req, res) => res.json(state.getState()));
+app.get('/api/state', (req, res) => res.json({ ...state.getState(), version: VERSION }));
 app.get('/api/health', (req, res) => {
   const s = state.getState();
   const ok = !s.sources.xmltv.err && !!s.sources.xmltv.at;
-  res.status(ok ? 200 : 503).json({ ok, mode: s.mode, sources: s.sources });
+  res.status(ok ? 200 : 503).json({ ok, version: VERSION, mode: s.mode, sources: s.sources });
 });
 app.get('/settings', (req, res) => res.sendFile(path.join(__dirname, 'web', 'settings.html')));
 app.get('/api/settings', (req, res) => res.json(cfg.get()));
@@ -161,7 +164,7 @@ app.post('/api/refresh', async (req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`[server] NHL Tonight listening on :${PORT}`);
+  console.log(`[server] NHL Tonight v${VERSION} listening on :${PORT}`);
   state.start();
   if (cfg.get().streamEnabled) setTimeout(() => pipeline.start().catch(e => console.error('[stream] start failed:', e)), 3000);
   else console.log('[stream] disabled (STREAM_ENABLED=false)');
