@@ -1,5 +1,19 @@
 # Changelog
 
+## App 1.1.0 / Plugin 1.1.0 — Stanley Cup Playoffs
+- **Playoff mode** (`PLAYOFF_MODE` auto | on | off, settings page and plugin). Automatic follows ESPN's season type:
+  on from the first postseason game, through the summer, off when the next season starts.
+- **Bracket screen:** all 16 teams on one screen in the NHL division bracket, seed labels (C1, WC2…), live series
+  highlighted, champion under the Final. Replaces the standings screens during the playoffs.
+- **Series on game cards:** "Game 5 · COL leads 3–1" on the slate, matchup, final, off-air and no-games screens.
+- **Favorite team's series screen:** game by game with scores, OT, W/L and a countdown to the next game.
+- **Series decided screen:** who advanced or was eliminated in the last 36 hours; the Stanley Cup champion.
+- **Playoff leaders:** postseason stats; save % limited to regular starters.
+- **Playoff race screens** (regular season, from `RACE_START`, default March 1): division top 3s and the wild-card
+  list with the cut line, points back, games in hand and clinch letters.
+- **Clinch letters** (x, y, z, p, e) on the standings screens. Ticker shows the playoff series.
+- Postseason games are kept in `data/playoffs.json`; a container started mid-playoffs reads the earlier days once.
+
 ## App 1.0.5
 - Gentler on ESPN: live polling re-fetches only today's scoreboard (yesterday's/tomorrow's only when stale or
   still in progress), schedules get ±10 % random spread, and HTTP 429/5xx answers pause requests to that host

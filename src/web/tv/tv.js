@@ -156,7 +156,7 @@
   function tile(g, i) {
     return `<div class="tile a ${g.favorite ? 'fav' : ''} ${g.phase}" style="--i:${i};--tc-away:${tcol(g.away)};--tc-home:${tcol(g.home)}">
       ${tileTeam(g, 'away')}
-      <div class="mid">${midFor(g)}<div class="chs">${chips(g.channels, 2)}</div></div>
+      <div class="mid">${midFor(g)}${g.playoff && g.playoff.line ? `<div class="po-line">${esc(g.playoff.line)}</div>` : ''}<div class="chs">${chips(g.channels, 2)}</div></div>
       ${tileTeam(g, 'home')}
     </div>`;
   }
@@ -243,7 +243,8 @@
     return `<div class="center">
       <div class="panel vs a" style="--i:2">${top}</div>
       <div class="panel cmp a" style="--i:3">${cmpRows(g)}</div>
-      <div class="panel series a" style="--i:4"><div class="label">${esc((g.seasonSeries && g.seasonSeries.title) || 'Season series')}</div><b>${esc((g.seasonSeries && g.seasonSeries.summary) || '—')}</b></div>
+      ${g.playoff ? `<div class="panel series po a" style="--i:4"><div class="label">${esc(g.playoff.roundText)}${g.playoff.game ? ' · Game ' + esc(g.playoff.game) : ''}</div><b>${esc(g.playoff.seriesText || '—')}</b></div>`
+        : `<div class="panel series a" style="--i:4"><div class="label">${esc((g.seasonSeries && g.seasonSeries.title) || 'Season series')}</div><b>${esc((g.seasonSeries && g.seasonSeries.summary) || '—')}</b></div>`}
       <div class="panel series a" style="--i:5"><div class="label">${esc(g.venue || 'Watch')}</div><div style="margin-top:6px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap">${chips(g.channels, 4) || '<span class="muted">—</span>'}</div></div>
     </div>`;
   }
@@ -289,7 +290,8 @@
       <div class="panel fin-score a" style="--i:1">${fsTeam('away')}<div class="fs-mid"><div class="final">${esc((g.statusText || 'Final').toUpperCase())}</div>${linescore(g)}</div>${fsTeam('home')}</div>
       <div class="panel scoring a" style="--i:2"><div class="label">Scoring summary</div>${goals || '<div class="muted" style="margin-top:10px">Scoring summary not available yet.</div>'}</div>
       <div class="panel scoring a" style="--i:3"><div class="label">Game notes</div>${shots}${gk('away')}${gk('home')}
-        ${g.seasonSeries ? `<div class="gk"><span>${esc(g.seasonSeries.title || 'Season series')}</span><span class="muted">${esc(g.seasonSeries.summary || '')}</span></div>` : ''}
+        ${g.playoff ? `<div class="gk"><span>${esc(g.playoff.roundText)}${g.playoff.game ? ' · Game ' + esc(g.playoff.game) : ''}</span><span><b>${esc(g.playoff.seriesText || '')}</b></span></div>`
+          : g.seasonSeries ? `<div class="gk"><span>${esc(g.seasonSeries.title || 'Season series')}</span><span class="muted">${esc(g.seasonSeries.summary || '')}</span></div>` : ''}
         <div class="gk"><span>${esc(g.venue || '')}</span><span class="muted">${esc(g.startText)} ${esc(tzAbbr())}</span></div></div>
     </div>`;
   }
@@ -345,7 +347,7 @@
       <table class="st"><tr><th></th><th>Team</th><th>GP</th><th>W</th><th>L</th><th>OTL</th><th>PTS</th><th>DIFF</th><th>L10</th><th>STRK</th></tr>
       ${gr.entries.map((e, i) => `<tr class="${e.abbr === favAbbr ? 'fav' : ''} ${i === 3 ? 'cut' : ''}">
         <td class="rk">${i + 1}</td>
-        <td class="tm"><div>${img(isLight() ? e.logo : (e.logoDark || e.logo))}${esc(e.shortName || e.abbr)} ${e.playingToday ? '<span class="today-dot" title="plays today"></span>' : ''}</div></td>
+        <td class="tm"><div>${img(isLight() ? e.logo : (e.logoDark || e.logo))}${esc(e.shortName || e.abbr)}${clinchBadge(e.clincher)} ${e.playingToday ? '<span class="today-dot" title="plays today"></span>' : ''}</div></td>
         <td>${esc(e.gp ?? '')}</td><td>${esc(e.w ?? '')}</td><td>${esc(e.l ?? '')}</td><td>${esc(e.otl ?? '')}</td>
         <td class="pts">${esc(e.pts ?? '')}</td><td>${esc(e.diff ?? '')}</td><td>${esc(e.l10 ?? '')}</td><td>${esc(e.streak ?? '')}</td></tr>`).join('')}
       </table></div>`;
@@ -402,7 +404,7 @@
         <div class="lb-list">${rest.map((x, i) => `<div class="lb-row"><span class="muted">${i + 2}</span>${img(x.teamLogo, '')}<span>${esc(x.name)}</span><span class="v">${esc(x.value)}</span></div>`).join('')}</div>
       </div>`;
     };
-    return { title: 'League Leaders', html: `<div class="leaders">${data.leaders.map(board).join('')}</div>` };
+    return { title: data.leadersPlayoffs ? 'Playoff Leaders' : 'League Leaders', html: `<div class="leaders">${data.leaders.map(board).join('')}</div>` };
   };
 
   function historyTeams() {
@@ -441,17 +443,21 @@
 
   S.nogames = () => {
     const nx = data.next, f = data.favorite;
+    const champ = !nx && PO() && PO().bracket && PO().bracket.champion;
     const rows = nx ? nx.games.slice(0, 8).map((g, i) => `<div class="next-row a" style="--i:${i + 2}"><span class="tm">${esc(g.startText)}</span>
-      <span class="mt">${img(lg(g.away), '')}${esc(g.away && g.away.abbr)} <span class="muted" style="font-size:14px">@</span> ${img(lg(g.home), '')}${esc(g.home && g.home.abbr)}</span></div>`).join('') : '';
+      <span class="mt">${img(lg(g.away), '')}${esc(g.away && g.away.abbr)} <span class="muted" style="font-size:14px">@</span> ${img(lg(g.home), '')}${esc(g.home && g.home.abbr)}${g.playoff && g.playoff.line ? `<span class="po-sm">${esc(g.playoff.line)}</span>` : ''}</span></div>`).join('') : '';
     return {
       title: 'No Games Today',
       html: `<div class="hero">
         <div class="panel hero-main a" style="--i:1"><div class="label">${esc(data.slateText)}</div>
           <div class="hero-title">No NHL<br>games today</div>
-          <div class="hero-sub">${nx ? `Action returns <b>${esc(nx.dateText)}</b> with ${nx.games.length} game${nx.games.length === 1 ? '' : 's'}.` : 'The next game day has not been posted yet.'}
+          <div class="hero-sub">${nx ? `Action returns <b>${esc(nx.dateText)}</b> with ${nx.games.length} game${nx.games.length === 1 ? '' : 's'}.` : champ ? `The season is complete. The <b>${esc(champ.name || champ.abbr)}</b> are the ${esc(String(data.playoffs.season))} Stanley Cup champions.` : 'The next game day has not been posted yet.'}
           ${f.next ? `<br>${esc(f.shortName || f.abbr)} next: ${esc(f.next.dayText)}, ${esc(f.next.timeText)} ${f.next.home ? 'vs' : '@'} ${esc(f.next.opp.abbr)}` : ''}</div>
           ${f.next ? `<div style="margin-top:22px">${countdown(f.next.start, (f.shortName || f.abbr) + ' puck drop')}</div>` : ''}</div>
-        <div class="panel next-list a" style="--i:2"><div class="label">${nx ? esc(nx.dateText) + ' · times ' + esc(tzAbbr()) : 'Upcoming'}</div>${rows || '<div class="muted">Schedule unavailable</div>'}</div>
+        <div class="panel next-list a" style="--i:2"><div class="label">${nx ? esc(nx.dateText) + ' · times ' + esc(tzAbbr()) : champ ? 'Stanley Cup Champions' : 'Upcoming'}</div>${rows || (champ
+          ? `<div class="bk-champ" style="--tc:${tcol(champ)};margin-top:16px">${img(lg(champ), 'lg')}<div><div class="label">${esc(String(data.playoffs.season))} Champions</div><div class="nm">${esc(champ.name || champ.abbr)}</div></div></div>
+             <div class="muted" style="margin-top:10px">${esc(PO().bracket.final.text)}</div>`
+          : '<div class="muted">Schedule unavailable</div>')}</div>
       </div>`
     };
   };
@@ -464,7 +470,7 @@
     const cols = list.length > 8 ? 2 : 1;
     const row = g => `<div class="oa-game">
         <span class="t">${esc(g.startText)}</span>
-        <span class="m">${img(lg(g.away))}<b>${esc(g.away && g.away.abbr)}</b><span class="at">@</span><b>${esc(g.home && g.home.abbr)}</b>${img(lg(g.home))}</span>
+        <span class="m">${img(lg(g.away))}<b>${esc(g.away && g.away.abbr)}</b><span class="at">@</span><b>${esc(g.home && g.home.abbr)}</b>${img(lg(g.home))}${g.playoff && g.playoff.line ? `<span class="po-sm">${esc(g.playoff.line)}</span>` : ''}</span>
       </div>`;
     return `<div class="oa-top">
         <div class="oa-puck"></div>
@@ -489,20 +495,129 @@
       </div>`;
   }
 
+  // ---------------------------------------------------------------- playoffs
+  const PO = () => (data.playoffs && data.playoffs.active) ? data.playoffs : null;
+  const clinchBadge = c => c ? `<span class="clinch c-${esc(c)}" title="${esc({ x: 'Clinched playoff berth', y: 'Clinched division', z: 'Clinched conference', p: "Presidents' Trophy", e: 'Eliminated' }[c] || '')}">${esc(c)}</span>` : '';
+
+  function bkTeam(t) {
+    if (!t) return `<div class="bk-t tbd"><span class="sd"></span><span class="lg"></span><span class="ab">TBD</span><span class="w"></span></div>`;
+    const fav = t.abbr === data.favorite.abbr;
+    return `<div class="bk-t ${t.winner ? 'win' : ''} ${t.out ? 'out' : ''} ${fav ? 'fav' : ''}"><span class="sd">${esc(t.seed || '')}</span>${img(lg(t), 'lg')}<span class="ab">${esc(t.abbr)}</span><span class="w">${t.wins}</span></div>`;
+  }
+  function bkCell(c, col, row, span, extra = '') {
+    const style = `grid-column:${col};grid-row:${row} / span ${span}`;
+    if (!c) return `<div class="bk-cell empty ${extra}" style="${style}"><div class="bk-box">${bkTeam(null)}${bkTeam(null)}</div></div>`;
+    const status = c.live ? `<span class="livedot"></span>${esc(c.text)}` : esc(c.text);
+    return `<div class="bk-cell ${c.live ? 'live' : ''} ${c.completed ? 'done' : ''} ${extra}" style="${style}"><div class="bk-box">${bkTeam(c.teams[0])}${bkTeam(c.teams[1])}<div class="bk-s">${status}</div></div></div>`;
+  }
+  S.bracket = () => {
+    const po = PO(); const b = po && po.bracket;
+    if (!b || !b.count) return null;
+    // columns: West R1 | R2 | CF | Final | CF | R2 | East R1 ; 8 rows: R1 = 2 rows each, R2 = centred over its pair
+    const side = (conf, cR1, cR2, cCF) => [
+      ...b[conf].r1.map((c, i) => bkCell(c, cR1, i * 2 + 1, 2, 'r1')),
+      ...b[conf].r2.map((c, i) => bkCell(c, cR2, i * 4 + 2, 2, 'r2')),
+      bkCell(b[conf].r3, cCF, 4, 2, 'r3')
+    ].join('');
+    const ch = b.champion;
+    const final = `<div class="bk-final" style="grid-column:4;grid-row:1 / span 8">
+        <div class="bk-cup"><span class="trophy"></span></div>
+        <div class="label">Stanley Cup Final</div>
+        ${b.final ? bkCell(b.final, 1, 1, 1, 'fin') : bkCell(null, 1, 1, 1, 'fin')}
+        ${ch ? `<div class="bk-champ" style="--tc:${tcol(ch)}">${img(lg(ch), 'lg')}<div><div class="label">${esc(String(data.playoffs.season || ''))} Champions</div><div class="nm">${esc(ch.name || ch.abbr)}</div></div></div>` : ''}
+      </div>`;
+    const heads = ['First Round', 'Second Round', 'West Final', '', 'East Final', 'Second Round', 'First Round']
+      .map((h, i) => `<div class="bk-h" style="grid-column:${i + 1}">${esc(h)}</div>`).join('');
+    return {
+      title: ch ? `Stanley Cup Playoffs · ${ch.abbr} win the Cup` : `Stanley Cup Playoffs · ${b.currentRoundText}`,
+      html: `<div class="bk-wrap a" style="--i:1"><div class="bk-conf"><span>West</span><span>East</span></div>
+        <div class="bk-heads">${heads}</div>
+        <div class="bk">${side('West', 1, 2, 3)}${final}${side('East', 7, 6, 5)}</div></div>`
+    };
+  };
+
+  S.playoffSeries = () => {
+    const po = PO(); const s = po && po.favSeries;
+    if (!s) return null;
+    const head = (t, role) => `<div class="ps-team ${role}" style="--tc:${tcol(t)}">${img(lg(t), 'lg')}<div><div class="nm">${esc(nick(t))}</div><div class="w">${t.wins}</div></div></div>`;
+    const rows = s.games.map((g, i) => {
+      const res = g.completed ? `<span class="pill ${g.result}">${g.result}</span>` : (g.state === 'in' ? '<span class="livedot"></span>' : '');
+      const score = g.completed || g.state === 'in' ? `${g.favScore ?? 0}–${g.oppScore ?? 0}${g.ot ? ` <span class="muted">${esc(g.ot)}</span>` : ''}` : esc(g.timeText + ' ' + tzAbbr());
+      return `<div class="ps-row a ${g.state === 'in' ? 'live' : ''} ${!g.completed && g.state === 'pre' ? 'next' : ''}" style="--i:${i + 3}">
+        <span class="gn">Game ${esc(g.game ?? i + 1)}</span><span class="dt">${esc(g.dayText)}</span>
+        <span class="loc">${g.home ? 'vs' : '@'} ${esc(s.opp.abbr)}</span><span class="sc">${score}</span><span class="rs">${res}</span></div>`;
+    }).join('');
+    const nextG = s.games.find(g => g.state === 'pre');
+    return {
+      title: `${data.favorite.shortName || data.favorite.abbr} · ${s.roundText}`,
+      html: `<div class="ps">
+        <div class="panel ps-top a" style="--i:1">${head(s.fav, 'fav')}
+          <div class="ps-mid"><div class="label">${esc(s.roundText)}</div><div class="st ${s.completed ? (s.favWon ? 'won' : 'lost') : ''}">${esc(s.status)}</div>
+            ${nextG && !s.completed ? `<div style="margin-top:10px">${countdown(nextG.date, `Game ${nextG.game || ''} · ${nextG.dayText}`)}</div>` : ''}</div>
+          ${head(s.opp, 'opp')}</div>
+        <div class="panel ps-games a" style="--i:2"><div class="label">Game by game</div>${rows || '<div class="muted">No games yet.</div>'}</div>
+      </div>`
+    };
+  };
+
+  S.clinched = () => {
+    const po = PO(); const list = po && po.clinched;
+    if (!list || !list.length) return null;
+    const card = (c, i) => `<div class="panel cl-card a ${c.round === 4 ? 'cup' : ''}" style="--i:${i + 1};--tc:${tcol(c.winner)}">
+        ${img(lg(c.winner), 'lg win')}
+        <div class="cl-txt"><div class="label">${esc(c.roundText)}</div>
+          <div class="nm">${esc(c.winner.name || c.winner.abbr)}</div>
+          <div class="hd">${c.round === 4 ? '<span class="trophy"></span>' : ''}${esc(c.headline)}</div>
+          <div class="muted">Defeated ${esc(c.loser.name || c.loser.abbr)} ${c.winner.wins}–${c.loser.wins} in ${c.games} games</div></div>
+        ${img(lg(c.loser), 'lg lose')}</div>`;
+    return { title: list.some(c => c.round === 4) ? 'Stanley Cup Champions' : 'Series Decided', html: `<div class="cl cl-${Math.min(list.length, 4)}">${list.slice(0, 4).map(card).join('')}</div>` };
+  };
+
+  S.race = item => {
+    const r = data.race && data.race[item.conf || 'West'];
+    if (!r) return null;
+    const favAbbr = data.favorite.abbr;
+    const row = (e, label, cls = '') => `<tr class="${e.abbr === favAbbr ? 'fav' : ''} ${cls}">
+        <td class="rk">${esc(label)}</td>
+        <td class="tm"><div>${img(isLight() ? e.logo : (e.logoDark || e.logo))}${esc(e.shortName || e.abbr)}${clinchBadge(e.clincher)}</div></td>
+        <td>${esc(e.gp ?? '')}</td><td class="pts">${esc(e.pts ?? '')}</td><td>${esc(e.rw ?? '—')}</td><td>${esc(e.l10 ?? '')}</td>
+        <td class="back">${e.ptsBack != null ? (e.ptsBack > 0 ? `−${e.ptsBack}` : 'tied') : ''}${e.ptsBack != null && e.gpDiff ? ` <span class="muted">· ${e.gpDiff < 0 ? `${-e.gpDiff} in hand` : `+${e.gpDiff} GP`}</span>` : ''}</td></tr>`;
+    const head = '<tr><th></th><th>Team</th><th>GP</th><th>PTS</th><th>RW</th><th>L10</th><th>Back</th></tr>';
+    const divs = r.divisions.map(d => `<tr class="sub"><td colspan="7">${esc(d.name)}</td></tr>${d.top.map((e, i) => row(e, `${d.name[0]}${i + 1}`)).join('')}`).join('');
+    const wc = r.wildcard.slice(0, 10).map((e, i) => row(e, i < 2 ? `WC${i + 1}` : String(i + 1), i === 2 ? 'cut' : '')).join('');
+    return {
+      title: `Playoff Race · ${r.conf === 'West' ? 'Western' : 'Eastern'} Conference`,
+      html: `<div class="race">
+        <div class="panel st-table a" style="--i:1"><h3>Division leaders</h3><table class="st race-t">${head}${divs}</table></div>
+        <div class="panel st-table a" style="--i:2"><h3>Wild card</h3><table class="st race-t">${head}${wc}</table>
+          <div class="muted race-note">Top 2 wild cards make the playoffs · Back = points behind WC2 · in hand = games in hand on WC2</div></div>
+      </div>`
+    };
+  };
+
   // ---------------------------------------------------------------- playlist
   function buildPlaylist() {
     const on = k => (data.settings.screens || {})[k] !== false;
     const mode = data.mode;
     if (mode === 'offair') return [{ type: 'offair' }];
 
+    const po = PO();
     const fillers = [];
-    if (on('standings')) fillers.push({ type: 'standings', conf: 'West' }, { type: 'standings', conf: 'East' });
+    // playoffs: the bracket replaces the standings; the favourite's series and decided series come first
+    const poScreens = [];
+    if (po) {
+      if (on('clinched') && po.clinched && po.clinched.length) poScreens.push({ type: 'clinched' });
+      if (on('bracket') && po.bracket && po.bracket.count) poScreens.push({ type: 'bracket' });
+      if (on('playoffSeries') && po.favSeries) poScreens.push({ type: 'playoffSeries' });
+    }
+    if (on('standings') && !(po && po.bracket && po.bracket.count)) fillers.push({ type: 'standings', conf: 'West' }, { type: 'standings', conf: 'East' });
+    if (!po && on('race') && data.race) for (const c of ['West', 'East']) if (data.race[c]) fillers.push({ type: 'race', conf: c });
     if (on('leaders')) fillers.push({ type: 'leaders' });
     if (on('history')) fillers.push({ type: 'history' });
 
     if (mode === 'nogames') {
-      const L = [{ type: 'nogames' }];
-      if (on('spotlight')) L.push({ type: 'spotlight' });
+      const L = [{ type: 'nogames' }, ...poScreens];
+      if (on('spotlight') && !(po && po.favSeries)) L.push({ type: 'spotlight' });
       fillers.forEach((f, i) => { L.push(f); if (i % 2 === 1) L.push({ type: 'nogames' }); });
       return L;
     }
@@ -525,6 +640,7 @@
     const L = [];
     if (head) L.push(head);
     if (on('spotlight')) L.push({ type: 'spotlight' });
+    L.push(...poScreens);
     let fi = 0;
     gameScreens.forEach((s, i) => {
       L.push(s);
@@ -537,7 +653,7 @@
     return L.length ? L : [{ type: 'nogames' }];
   }
 
-  const LONG = new Set(['slate', 'finals', 'standings', 'leaders', 'nogames']);
+  const LONG = new Set(['slate', 'finals', 'standings', 'leaders', 'nogames', 'bracket', 'race', 'playoffSeries']);
   function durationFor(item) {
     const base = Number(data.settings.screenSeconds) || 12;
     return (LONG.has(item.type) ? base + 3 : base) * 1000;
@@ -667,7 +783,15 @@
         <span class="${loser(g, 'home') ? 'lz' : 'w'}">${scored ? h.score + ' ' : ''}${esc(h.abbr)}</span>${img(lg(h), '')}
         <span class="st ${g.phase === 'live' && !g.isFinal ? 'live' : ''}">${esc(st)}</span>${g.phase === 'upcoming' && !g.isFinal ? chips(g.channels, 1) : ''}</span>`);
     }
-    for (const gr of data.standings || []) {
+    const po = PO();
+    const bk = po && po.bracket;
+    if (bk) {
+      // every series still being played, plus the champion
+      const cells = ['West', 'East'].flatMap(c => [...bk[c].r1, ...bk[c].r2, bk[c].r3]).concat([bk.final]).filter(c => c && !c.completed);
+      for (const c of cells) items.push(`<span class="tk"><span class="st">${esc(c.roundText)}</span>${img(lg(c.teams[0]), '')}${esc(c.teams[0].abbr)} <b>${c.teams[0].wins}</b><span class="muted">–</span><b>${c.teams[1].wins}</b> ${esc(c.teams[1].abbr)}${img(lg(c.teams[1]), '')}</span>`);
+      if (bk.champion) items.push(`<span class="tk"><span class="st">Stanley Cup Champions</span>${img(lg(bk.champion), '')}${esc(bk.champion.name || bk.champion.abbr)}</span>`);
+    }
+    for (const gr of bk ? [] : (data.standings || [])) {
       const top = gr.entries[0];
       if (top) items.push(`<span class="tk"><span class="st">${esc(gr.name.replace(' Division', ''))} leader</span>${img(isLight() ? top.logo : top.logoDark, '')}${esc(top.abbr)} <span class="muted">${esc(top.pts)} pts</span></span>`);
     }
@@ -679,7 +803,7 @@
     return items.join('');
   }
   function queueTicker() {
-    document.getElementById('tickerLabel').textContent = data.mode === 'live' ? 'LIVE' : data.mode === 'results' ? 'FINALS' : 'NHL';
+    document.getElementById('tickerLabel').textContent = data.mode === 'live' ? 'LIVE' : data.mode === 'results' ? 'FINALS' : PO() ? 'PLAYOFFS' : 'NHL';
     tickerPending = tickerHtml();
     if (!tickerAnim) runTicker();
   }

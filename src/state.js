@@ -5,6 +5,7 @@ const { getText } = require('./util/http');
 const { parseXmltv } = require('./sources/xmltv');
 const { parseM3u, normName } = require('./sources/m3u');
 const espn = require('./sources/espn');
+const playoffs = require('./playoffs');
 const T = require('./util/time');
 const fs = require('fs');
 const path = require('path');
@@ -83,6 +84,8 @@ async function refreshM3u() {
 async function refreshBoard(key) {
   const events = await espn.scoreboard(key);
   store.boards[key] = { events, at: new Date() };
+  const today = T.dateKey(now(), cfg.get().timezone);
+  playoffs.ingest(events, key, key < today && events.every(e => e.completed));
   return events;
 }
 
@@ -112,6 +115,7 @@ async function refreshEspn() {
     }
     // forget boards older than 3 days
     for (const k of Object.keys(store.boards)) if (k < T.addDays(today, -3)) delete store.boards[k];
+    playoffs.setBoardsPostseason(Object.entries(store.boards).some(([k, b]) => k >= keys[0] && b.events.some(e => e.seasonType === 3)));
     store.espn = { at: new Date(), err: null };
     await detectGoals([keys[0], keys[1]]);
   } catch (e) {
@@ -174,8 +178,9 @@ async function refreshStandings() {
 }
 
 async function refreshLeaders() {
-  try { store.leaders = { boards: await espn.leagueLeaders(5), at: new Date(), err: null }; }
-  catch (e) { store.leaders.err = e.message; console.error('[espn] leaders failed:', e.message); }
+  const po = playoffs.active() && playoffs.hasData();
+  try { store.leaders = { boards: await espn.leagueLeaders(5, po, po ? playoffs.season() : null), at: new Date(), err: null, playoffs: po }; }
+  catch (e) { store.leaders.err = e.message; store.leaders.playoffs = po; console.error('[espn] leaders failed:', e.message); }
 }
 
 function loadHistory() {
@@ -314,6 +319,8 @@ function enrich(g, n) {
     city: ev ? ev.city : null,
     broadcasts: ev ? ev.broadcasts : [],
     headline: ev ? ev.headline : null,
+    // playoff game: round, game number and the series as ESPN reports it for this game
+    playoff: ev && playoffs.active() ? playoffs.gameLabel(ev, id => ((String(ev.home && ev.home.id) === String(id) ? ev.home : ev.away) || {}).abbr || '') : null,
     channels: channelsFor(g, ev),
     away: team('away'),
     home: team('home'),
@@ -348,7 +355,8 @@ function eventsSummary(key) {
       start: e.date,
       away: e.away && { abbr: e.away.abbr, name: e.away.name, logo: e.away.logo, record: e.away.record },
       home: e.home && { abbr: e.home.abbr, name: e.home.name, logo: e.home.logo, record: e.home.record },
-      venue: e.venue
+      venue: e.venue,
+      playoff: playoffs.active() ? playoffs.gameLabel(e, id => ((String(e.home && e.home.id) === String(id) ? e.home : e.away) || {}).abbr || '') : null
     }))
   };
 }
@@ -425,6 +433,7 @@ function buildState() {
     next,
     favorite: fav,
     standings: store.standings.groups,
+    playoffs: playoffs.status(),
     settings: {
       channelName: c.channelName,
       channelNumber: c.channelNumber,
@@ -447,7 +456,7 @@ function buildState() {
 }
 
 // ---- scheduler ----
-const due = { xmltv: 0, m3u: 0, espn: 0, teams: 0, standings: 0, leaders: 0, summaries: 0 };
+const due = { xmltv: 0, m3u: 0, espn: 0, teams: 0, standings: 0, leaders: 0, summaries: 0, playoffs: 0 };
 // +/-10 % random spread so the many copies of this app don't all hit ESPN at the same moment
 const jit = ms => Math.round(ms * (0.9 + Math.random() * 0.2));
 let running = false;
@@ -468,7 +477,10 @@ async function tick() {
       due.espn = t + jit(busy ? c.espnLiveRefreshSec * 1000 : c.espnIdleRefreshMin * MIN);
     }
     if (t >= due.standings) { await refreshStandings(); due.standings = t + jit(c.standingsRefreshMin * MIN); }
-    if (t >= due.leaders) { await refreshLeaders(); due.leaders = t + jit(60 * MIN); }
+    // leaders switch between season and playoff stats when playoff mode turns on or off
+    if (t >= due.leaders || !!store.leaders.playoffs !== (playoffs.active() && playoffs.hasData())) { await refreshLeaders(); due.leaders = t + jit(60 * MIN); }
+    // playoff history and that season's standings: one request every few seconds until complete
+    if (t >= due.playoffs && playoffs.needsWork()) { await playoffs.workStep(T.dateKey(now(), c.timezone)); due.playoffs = t + jit(3000); }
     buildState();
     if (t >= due.summaries) { await refreshSummaries(); due.summaries = t + jit(60 * 1000); }
   } catch (e) {
@@ -481,6 +493,7 @@ async function tick() {
 function start() {
   initClock();
   loadHistory();
+  playoffs.load();
   tick();
   setInterval(tick, 5000);   // fine-grained so the jittered schedules land close to their target times
 }
@@ -585,10 +598,25 @@ function tvPayload() {
     }))
   } : null;
 
+  // playoffs (bracket, favourite's series, series decided in the last 36 h) and the regular-season race
+  const teamLookup = id => teamsById[String(id)] || null;
+  const poActive = playoffs.active();
+  const playoffData = poActive ? {
+    active: true,
+    season: playoffs.season(),
+    bracket: playoffs.hasData() ? playoffs.bracket(teamLookup) : null,
+    favSeries: playoffs.favoriteSeries(fav.id, teamLookup, tz),
+    clinched: playoffs.clinched(teamLookup, now().getTime())
+  } : { active: false };
+  const race = (!poActive && playoffs.inRaceWindow(now(), tz))
+    ? { West: playoffs.race(store.standings.groups, 'West'), East: playoffs.race(store.standings.groups, 'East') } : null;
+
   return {
     ...st,
     games,
     next: nextGames,
+    playoffs: playoffData,
+    race,
     favorite: {
       abbr: fav.abbr, name: favTeam.name, shortName: favTeam.shortName, location: favTeam.location,
       color: favTeam.color, altColor: favTeam.altColor, logo: favTeam.logo, logoDark: favTeam.logoDark,
@@ -597,6 +625,7 @@ function tvPayload() {
     },
     standings: store.standings.groups.map(gr => ({ name: gr.name, entries: gr.entries.map(e => ({ ...e, playingToday: games.some(g => g.home.abbr === e.abbr || g.away.abbr === e.abbr) })) })),
     goals: (c.goalAlerts && c.showLiveScores) ? store.goals : [],
+    leadersPlayoffs: !!store.leaders.playoffs,
     leaders: store.leaders.boards.map(b => ({ ...b, list: b.list.map(x => ({ ...x, teamLogo: (teamsById[x.teamId] || {}).logoDark || null })) })),
     settings: { ...st.settings, theme: c.theme, screenSeconds: c.screenSeconds, screens: c.screens, indicator: c.indicator, progressBar: c.progressBar, timeFormat: c.timeFormat, favScoreBug: c.favScoreBug, goalAlerts: c.goalAlerts }
   };

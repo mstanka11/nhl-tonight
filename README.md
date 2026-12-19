@@ -28,6 +28,9 @@ setups and any IPTV client that plays a `.ts` URL.
   division standings, league leaders, franchise history, no-games day.
 - **Game night** — full-screen **GOAL!** alerts with the scorer, goal horn mixed into the audio, and a live
   favorite-team score bug in the corner. Spoiler mode hides live scores.
+- **Stanley Cup Playoffs** — switches on automatically: a full 16-team bracket, the series on every game card,
+  your team's series game by game, who advanced or was eliminated, and playoff leaders. From March 1 a
+  wild-card **playoff race** screen per conference.
 - **Looks** — five themes (Dark Ice, Team Colors, Broadcast Classic, Neon Arena, Minimal), score ticker, and a
   rotation indicator (dots, segments or counter).
 - **Background music** — shuffle a folder of MP3s (upload from the browser) or play a royalty-free stream;
@@ -45,8 +48,8 @@ optionally an NVIDIA GPU with the NVIDIA Container Toolkit (driver 470+).
 
 ```bash
 mkdir -p /opt/nhl-tonight && cd /opt/nhl-tonight
-curl -LO https://raw.githubusercontent.com/YOUR_GITHUB_USER/nhl-tonight/main/docker-compose.yml
-curl -L  https://raw.githubusercontent.com/YOUR_GITHUB_USER/nhl-tonight/main/.env.example -o .env
+curl -LO https://raw.githubusercontent.com/mstanka11/nhl-tonight/main/docker-compose.yml
+curl -L  https://raw.githubusercontent.com/mstanka11/nhl-tonight/main/.env.example -o .env
 nano .env                      # set XMLTV_URL, paths, favorite team, channel number
 docker compose up -d
 ```

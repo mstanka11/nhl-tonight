@@ -39,6 +39,9 @@ is the source of truth.
 | Timer bar | `PROGRESS_BAR` | `full` | `full`, `subtle`, `off` — the line under the header that fills until the next screen |
 | Seconds per screen | `SCREEN_SECONDS` | 12 | Slate/finals/standings/leaders +3 s |
 | Screens in rotation | (settings page) | all | slate, spotlight, matchups, goalies, finals, standings, leaders, history, ticker |
+| Playoff mode | `PLAYOFF_MODE` | `auto` | `auto` (on while ESPN lists postseason games, through the summer, off when the next season starts), `on`, `off` |
+| Playoff race from | `RACE_START` | `03-01` | MM-DD; wild-card race screens run from this date to the end of April (until the playoffs start) |
+| Playoff screens | (settings page) | all | bracket, favorite team's series, series decided, playoff race |
 | GOAL! banner | `GOAL_ALERTS` | true | All games; bigger for the favorite |
 | Goal horn | `GOAL_SOUND` | `favorite` | `favorite`, `all`, `off` |
 | Favorite score bug | `FAV_SCORE_BUG` | true | Live score top-left during favorite games |
@@ -55,7 +58,23 @@ is the source of truth.
 | Video bitrate (kbps) | `VIDEO_BITRATE_K` | 4000 | Restart the stream after changing |
 | Refresh intervals | `XMLTV_REFRESH_MIN` / `M3U_REFRESH_MIN` / `ESPN_LIVE_REFRESH_SEC` | 15 / 15 / 30 | |
 | Force mode (testing) | `FORCE_MODE` | — | Any mode above |
-| Pretend time (testing) | `TEST_NOW` | — | ISO time, e.g. `2026-12-05T22:40:00Z` |
+| Pretend time (testing) | `TEST_NOW` | — | ISO time, e.g. `2026-12-05T22:40:00Z`. `2026-05-10T19:00:00-06:00` previews playoff mode with the real 2025-26 playoffs |
+
+### Playoffs
+
+- **Bracket:** all 16 teams on one screen, placed in the NHL's fixed division bracket using that season's final
+  regular-season standings (seed labels such as C1, P2, WC1). Live series are outlined in red; the champion appears
+  under the Stanley Cup Final.
+- **Series on cards:** slate, matchup, final, off-air and no-games screens show the game number and series
+  (*Game 5 · COL leads 3–1*).
+- **Favorite team's series:** game by game, with a countdown to the next game, or the result once it ends.
+- **Series decided:** teams that advanced or were eliminated in the last 36 hours, and the Stanley Cup champion.
+- **Playoff leaders:** the leaders screen switches to postseason stats; save % only counts goalies with at least
+  40 % of the leader's games played.
+- **Data:** every postseason game is kept in `data/playoffs.json`. A container started mid-playoffs reads the earlier
+  days once (one ESPN request every ~3 seconds) and keeps them; the file is cleared when the next season begins.
+- **Playoff race (regular season):** per conference, the three division leaders and the wild-card list with the
+  cut line, points back of the second wild card, games in hand and clinch letters (x, y, z, p, e).
 
 Team history facts (founded, Stanley Cups, arena, story) are in `src/data/team-history.json`. To change them,
 copy the file to `data/team-history.json` and edit it.

@@ -15,7 +15,7 @@ import time
 
 import requests
 
-PLUGIN_VERSION = "1.0.3"
+PLUGIN_VERSION = "1.1.0"
 SYNC_SECONDS = 60          # how often the service checks for changes
 HEARTBEAT_SECONDS = 600    # push even without changes this often
 HTTP_TIMEOUT = 8
@@ -35,6 +35,11 @@ SCREENS = [
     ("slate", "Tonight's slate"), ("spotlight", "Favorite spotlight"), ("matchups", "Matchups"),
     ("goalies", "Tonight's goalies"), ("finals", "Finals"), ("standings", "Standings"),
     ("leaders", "League leaders"), ("history", "Franchise history"), ("ticker", "Score ticker"),
+]
+# separate list so plugins saved before these existed still get them switched on
+PLAYOFF_SCREENS = [
+    ("bracket", "Playoff bracket"), ("playoffSeries", "Favorite team's series"),
+    ("clinched", "Series decided (advanced / eliminated)"), ("race", "Playoff race (regular season)"),
 ]
 
 
@@ -103,6 +108,14 @@ def build_fields(epg_options=None, epg_default="none", group_options=None, group
         {"id": "screens", "label": "Screens in rotation", "type": "multiselect", "default": [k for k, _ in SCREENS],
          "options": _opts(SCREENS), "section": "sec_look"},
 
+        {"id": "sec_playoffs", "type": "section", "label": "Playoffs", "collapsed": True},
+        {"id": "playoff_mode", "label": "Playoff mode", "type": "select", "default": "auto", "section": "sec_playoffs",
+         "options": _opts([("auto", "Automatic (follows ESPN's season)"), ("on", "Always on"), ("off", "Off")]),
+         "help_text": "Automatic turns on the bracket, series screens and playoff leaders when the postseason starts."},
+        {"id": "race_start", "label": "Show the playoff race from (MM-DD)", "type": "string", "default": "03-01", "section": "sec_playoffs",
+         "help_text": "Wild-card race screens run from this date until the playoffs begin."},
+        {"id": "playoff_screens", "label": "Playoff screens", "type": "multiselect", "default": [k for k, _ in PLAYOFF_SCREENS],
+         "options": _opts(PLAYOFF_SCREENS), "section": "sec_playoffs"},
         {"id": "sec_game", "type": "section", "label": "Game night"},
         {"id": "goal_alerts", "label": "GOAL! banner", "type": "boolean", "default": True, "section": "sec_game"},
         {"id": "goal_sound", "label": "Goal horn", "type": "select", "default": "favorite", "section": "sec_game",
@@ -243,6 +256,8 @@ class Plugin:
 
     def _container_settings(self, s):
         screens_on = set(s.get("screens") or [])
+        po_saved = s.get("playoff_screens")
+        po_on = set(po_saved if po_saved is not None else [k for k, _ in PLAYOFF_SCREENS])
         extra = [{"name": str(r.get("name", "")).strip(), "chno": str(r.get("chno", "")).strip()}
                  for r in (s.get("favorite_extra_channels") or []) if isinstance(r, dict)]
         out = {
@@ -253,7 +268,9 @@ class Plugin:
             "showLiveScores": bool(s.get("show_live_scores")),
             "theme": s.get("theme"), "indicator": s.get("indicator"), "progressBar": s.get("progress_bar") or "full",
             "screenSeconds": _num(s.get("screen_seconds"), 12),
-            "screens": {k: (k in screens_on) for k, _ in SCREENS},
+            "screens": {**{k: (k in screens_on) for k, _ in SCREENS}, **{k: (k in po_on) for k, _ in PLAYOFF_SCREENS}},
+            "playoffMode": s.get("playoff_mode") if s.get("playoff_mode") in ("auto", "on", "off") else "auto",
+            "raceStart": (s.get("race_start") or "03-01").strip(),
             "goalAlerts": bool(s.get("goal_alerts")), "goalSound": s.get("goal_sound"), "favScoreBug": bool(s.get("fav_score_bug")),
             "musicSource": s.get("music_source"), "musicUrl": s.get("music_url") or "", "musicVolume": _num(s.get("music_volume"), 35),
             "offAirMusic": bool(s.get("off_air_music")),
