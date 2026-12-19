@@ -58,8 +58,12 @@ const defaults = {
   progressBar: process.env.PROGRESS_BAR || 'full',    // full | subtle | off  (timer bar under the header)
   screens: {                                          // which screen types are in the rotation
     slate: true, spotlight: true, matchups: true, finals: true,
-    standings: true, leaders: true, history: true, ticker: true, goalies: true
+    standings: true, leaders: true, history: true, ticker: true, goalies: true,
+    bracket: true, playoffSeries: true, clinched: true, race: true   // playoff screens (race = regular season, from raceStart)
   },
+  // ---- playoffs ----
+  playoffMode: ['auto', 'on', 'off'].includes(process.env.PLAYOFF_MODE) ? process.env.PLAYOFF_MODE : 'auto', // auto follows ESPN's season
+  raceStart: /^\d\d-\d\d$/.test(process.env.RACE_START || '') ? process.env.RACE_START : '03-01',      // MM-DD: playoff race screens from this date
   goalAlerts: envBool('GOAL_ALERTS', true),            // full-screen GOAL banner
   goalSound: process.env.GOAL_SOUND || 'favorite',     // goal horn: favorite | all | off
   favScoreBug: envBool('FAV_SCORE_BUG', true),         // favorite-team live score in the top-left corner
@@ -127,6 +131,8 @@ function coerce(patch) {
     else if (k === 'favoriteExtraChannels') out[k] = Array.isArray(v) ? v.filter(x => x && x.name && x.chno) : parseExtraChannels(String(v || ''));
     else if (k === 'timezone') { const z = validTz(v); if (z) out[k] = z; else if (v) console.warn(`[config] unknown time zone "${v}" ignored`); }
     else if (k === 'timeFormat') out[k] = v === '24h' ? '24h' : '12h';
+    else if (k === 'playoffMode') out[k] = ['auto', 'on', 'off'].includes(v) ? v : 'auto';
+    else if (k === 'raceStart') { const m = String(v || '').trim().match(/^(\d{1,2})-(\d{1,2})$/); if (m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) out[k] = `${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; }
     else if (d === null) out[k] = (v === '' || v === 'auto' || v === null) ? null : v;
     else out[k] = String(v ?? '').trim();
   }

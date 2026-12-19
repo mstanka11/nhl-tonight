@@ -108,7 +108,10 @@ async function load() {
       card('ESPN standings', src.espnStandings, `groups: ${esc(src.espnStandings.groups.join(', '))}`) +
       card('ESPN league leaders', src.espnLeaders, `boards: ${esc((src.espnLeaders.boards || []).join(', '))}`) +
       card('ESPN game summaries', { at: src.espnSummaries.count ? new Date().toISOString() : null }, `${src.espnSummaries.count} games loaded`) +
-      card('Team history', src.teamHistory, `${src.teamHistory.teams} teams`);
+      card('Team history', src.teamHistory, `${src.teamHistory.teams} teams`) +
+      (s.playoffs ? card('Playoffs', { at: s.playoffs.season ? new Date().toISOString() : null, err: s.playoffs.history.err },
+        s.playoffs.active ? `ON (${esc(s.playoffs.mode)}) · ${esc(s.playoffs.season)} postseason · ${s.playoffs.games} games${s.playoffs.history.done ? '' : ` · loading history (${s.playoffs.history.daysRead} days read)`}`
+          : `off (${esc(s.playoffs.mode)}) · turns on when ESPN lists postseason games`) : '');
     const st = await (await fetch('/api/stream')).json();
     const m = st.music || {};
     const ok = (st.state === 'running' && st.lastOutputAgoSec !== null && st.lastOutputAgoSec < 10) || st.state === 'standby';

@@ -58,6 +58,17 @@ function normEvent(e) {
     city: comp.venue && comp.venue.address ? [comp.venue.address.city, comp.venue.address.state].filter(Boolean).join(', ') : null,
     broadcasts: (comp.broadcasts || []).flatMap(b => b.names || []),
     headline: (comp.headlines && comp.headlines[0] && (comp.headlines[0].shortLinkText || comp.headlines[0].description)) || null,
+    // season: type 1 = preseason, 2 = regular season, 3 = postseason; year = the season's end year (2026 = 2025-26)
+    seasonType: e.season && e.season.type != null ? Number(e.season.type) : null,
+    seasonYear: e.season && e.season.year != null ? Number(e.season.year) : null,
+    note: (comp.notes && comp.notes[0] && comp.notes[0].headline) || null,      // e.g. "East 1st Round - Game 4"
+    roundAbbr: (comp.type && comp.type.abbreviation) || null,                  // RD16 | QTR | SEMI | FINAL
+    series: comp.series && comp.series.type === 'playoff' ? {
+      summary: comp.series.summary || null,
+      completed: !!comp.series.completed,
+      total: comp.series.totalCompetitions || 7,
+      wins: Object.fromEntries((comp.series.competitors || []).map(c => [String(c.id), Number(c.wins) || 0]))
+    } : null,
     home: home ? normTeam(home) : null,
     away: away ? normTeam(away) : null
   };
@@ -94,8 +105,8 @@ function pickLogo(logos, dark) {
 
 // Walks ESPN's nested standings and returns every group that has entries
 // (conference or division, depending on what ESPN returns).
-async function standings() {
-  const json = await getJson(`${STANDINGS}?level=3`);
+async function standings(season) {
+  const json = await getJson(`${STANDINGS}?level=3${season ? `&season=${season}` : ''}`);
   const groups = [];
   (function walk(node, parentName) {
     if (!node) return;
@@ -129,11 +140,16 @@ async function standings() {
             home: stats.Home ?? null,
             road: stats.Road ?? null,
             seed: stats.playoffSeed ?? null,
+            // x = playoff berth, y = division, z = conference, p = Presidents' Trophy, e = eliminated
+            clincher: /^[a-z*]{1,2}$/i.test(String(stats.clincher || '')) ? String(stats.clincher).toLowerCase() : null,
+            rw: stats.regWins ?? null,
+            row: stats.rotWins ?? null,
             _sortPts: num(stats.points) ?? 0,
             _sortGp: num(stats.gamesPlayed) ?? 0,
+            _sortRw: num(stats.regWins) ?? 0,
             stats
           };
-        }).sort((a, b) => (b._sortPts - a._sortPts) || (a._sortGp - b._sortGp))
+        }).sort((a, b) => (b._sortPts - a._sortPts) || (a._sortGp - b._sortGp) || (b._sortRw - a._sortRw))
       });
     }
     for (const child of node.children || []) walk(child, name);
@@ -203,10 +219,15 @@ const LEADER_BOARDS = [
   { key: 'savePct', label: 'Save %', sort: 'defensive:savePct:desc', cat: 'defensive', stat: 'savePct' }
 ];
 
-async function leagueLeaders(limit = 5) {
+// playoffs = true: postseason stats (seasontype 3) of that season; no qualification minimum, since teams
+// play very different numbers of playoff games.
+async function leagueLeaders(limit = 5, playoffs = false, season = null) {
   const out = [];
+  const extra = playoffs ? `&isqualified=false&seasontype=3${season ? `&season=${season}` : ''}` : '&isqualified=true';
   for (const b of LEADER_BOARDS) {
-    const j = await getJson(`https://site.web.api.espn.com/apis/common/v3/sports/hockey/nhl/statistics/byathlete?region=us&lang=en&isqualified=true&page=1&limit=${limit}&sort=${b.sort}`, 20000);
+    // unqualified playoff save % would crown a backup with one perfect game: fetch more and keep regular starters
+    const goalieFilter = playoffs && b.key === 'savePct';
+    const j = await getJson(`https://site.web.api.espn.com/apis/common/v3/sports/hockey/nhl/statistics/byathlete?region=us&lang=en${extra}&page=1&limit=${goalieFilter ? 40 : limit}&sort=${b.sort}`, 20000);
     const cat = (j.categories || []).find(c => c.name === b.cat) || {};
     const idx = (cat.names || []).indexOf(b.stat);
     const gpCat = (j.categories || []).find(c => c.name === 'general') || {};
@@ -226,6 +247,12 @@ async function leagueLeaders(limit = 5) {
         };
       })
     });
+    if (goalieFilter) {
+      const last = out[out.length - 1];
+      const maxGp = Math.max(0, ...last.list.map(x => Number(x.gp) || 0));
+      const minGp = Math.max(2, Math.ceil(maxGp * 0.4));
+      last.list = last.list.filter(x => (Number(x.gp) || 0) >= minGp).slice(0, limit);
+    }
   }
   return out;
 }

@@ -114,6 +114,21 @@
   </section>
 
   <section>
+    <h2>Playoffs</h2>
+    <div class="row"><label class="k">Playoff mode</label>
+      <div class="seg">
+        <label><input type="radio" name="playoffMode" value="auto"><span>Automatic</span></label>
+        <label><input type="radio" name="playoffMode" value="on"><span>Always on</span></label>
+        <label><input type="radio" name="playoffMode" value="off"><span>Off</span></label>
+      </div>
+      <div class="hint">Automatic switches on when ESPN reports postseason games: the bracket replaces the standings, game cards show the series, and leaders show playoff stats. It stays on through the summer and switches off when the next season starts.</div></div>
+    <div class="row"><label class="k">Playoff race from</label><input type="text" data-k="raceStart" placeholder="03-01" style="max-width:110px">
+      <div class="hint">Month-day (MM-DD). The wild-card race screens run from this date until the playoffs begin.</div></div>
+    <div class="row"><label class="k">Playoff screens</label>
+      <div class="chips" id="poScreens"></div></div>
+  </section>
+
+  <section>
     <h2>Music</h2>
     <div class="row"><label class="k">Source</label>
       <div class="seg">
@@ -221,6 +236,7 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PO_SCREENS = [['bracket','Playoff bracket'],['playoffSeries','Favorite team\'s series'],['clinched','Series decided'],['race','Playoff race (regular season)']];
 const SCREENS = [['slate','Tonight\'s slate'],['spotlight','Favorite spotlight'],['matchups','Matchups'],['goalies','Tonight\'s goalies'],['finals','Finals'],['standings','Standings'],['leaders','League leaders'],['history','Franchise history'],['ticker','Score ticker']];
 let saved = null, dirty = false;
 
@@ -232,10 +248,12 @@ function fill(s) {
     if (k === 'favoriteExtraChannels') v = (v || []).map(x => `${x.name}=${x.chno}`).join(', ');
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
   }
-  for (const name of ['theme', 'indicator', 'progressBar', 'timeFormat', 'musicSource', 'goalSound', 'streamMode']) {
+  for (const name of ['theme', 'indicator', 'progressBar', 'timeFormat', 'playoffMode', 'musicSource', 'goalSound', 'streamMode']) {
     const r = $(`input[name="${name}"][value="${s[name]}"]`); if (r) r.checked = true;
   }
-  $('#screens').innerHTML = SCREENS.map(([k, l]) => `<label class="chip"><input type="checkbox" data-screen="${k}" ${(s.screens || {})[k] !== false ? 'checked' : ''}> ${l}</label>`).join('');
+  const chip = ([k, l]) => `<label class="chip"><input type="checkbox" data-screen="${k}" ${(s.screens || {})[k] !== false ? 'checked' : ''}> ${l}</label>`;
+  $('#screens').innerHTML = SCREENS.map(chip).join('');
+  $('#poScreens').innerHTML = PO_SCREENS.map(chip).join('');
   $('#secsOut').textContent = s.screenSeconds + ' s'; $('#volOut').textContent = s.musicVolume;
   updatePreview();
 }
@@ -243,7 +261,7 @@ function fill(s) {
 function collect() {
   const out = {};
   for (const el of $$('[data-k]')) out[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
-  for (const name of ['theme', 'indicator', 'progressBar', 'timeFormat', 'musicSource', 'goalSound', 'streamMode']) { const r = $(`input[name="${name}"]:checked`); if (r) out[name] = r.value; }
+  for (const name of ['theme', 'indicator', 'progressBar', 'timeFormat', 'playoffMode', 'musicSource', 'goalSound', 'streamMode']) { const r = $(`input[name="${name}"]:checked`); if (r) out[name] = r.value; }
   out.screens = Object.fromEntries($$('[data-screen]').map(c => [c.dataset.screen, c.checked]));
   return out;
 }
