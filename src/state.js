@@ -46,10 +46,24 @@ async function refreshXmltv() {
     const text = await getText(url, 30000);
     const parsed = parseXmltv(text);
     store.xmltv = { ...parsed, at: new Date(), err: null, count: parsed.games.length };
-    console.log(`[xmltv] ok: ${parsed.games.length} game blocks, ${Object.keys(parsed.channels).length} channels`);
+    resolveGuideTeams();
+    const noNames = parsed.games.filter(g => g.fromEventChannel && g.teamsFrom !== 'guide').length;
+    console.log(`[xmltv] ok: ${parsed.games.length} game blocks, ${Object.keys(parsed.channels).length} channels` +
+      (noNames ? ` (${noNames} without team names in the sub-title; teams taken from ESPN by event id)` : ''));
   } catch (e) {
     store.xmltv.err = e.message;
     console.error('[xmltv] failed:', e.message);
+  }
+}
+
+// Teamarr event channels carry the ESPN event id, so ESPN's team names are used for those games. This keeps the
+// slate working with custom Teamarr title/sub-title templates that leave the team names out.
+function resolveGuideTeams() {
+  const byId = new Map();
+  for (const b of Object.values(store.boards)) for (const e of b.events) byId.set(e.id, e);
+  for (const g of store.xmltv.games || []) {
+    const e = g.eventId && byId.get(String(g.eventId));
+    if (e && e.home && e.away && e.home.name && e.away.name) { g.away = e.away.name; g.home = e.home.name; if (!g.teamsFrom) g.teamsFrom = 'espn'; }
   }
 }
 
@@ -115,6 +129,7 @@ async function refreshEspn() {
     }
     // forget boards older than 3 days
     for (const k of Object.keys(store.boards)) if (k < T.addDays(today, -3)) delete store.boards[k];
+    resolveGuideTeams();
     playoffs.setBoardsPostseason(Object.entries(store.boards).some(([k, b]) => k >= keys[0] && b.events.some(e => e.seasonType === 3)));
     store.espn = { at: new Date(), err: null };
     await detectGoals([keys[0], keys[1]]);
@@ -236,6 +251,8 @@ function channelsFor(g, ev) {
     const m = store.m3u.byTvgId.get(String(ch.id)) || store.m3u.byName.get(normName(ch.displayName));
     if (m && m.chno && !seen.has(m.chno)) { seen.add(m.chno); out.push({ name: m.name, chno: m.chno }); }
   }
+  // lowest channel number first (e.g. Teamarr home feed on the first channel, away feed on the next)
+  out.sort((a, b) => (parseFloat(a.chno) || 0) - (parseFloat(b.chno) || 0));
   const fav = c.favoriteTeam;
   const involvesFav = ev ? [ev.home && ev.home.abbr, ev.away && ev.away.abbr].includes(fav)
     : (store.teams.list.find(t => t.abbr === fav) || {}).name && [g.home, g.away].includes(store.teams.list.find(t => t.abbr === fav).name);
@@ -372,7 +389,7 @@ function buildState() {
 
   // Today's slate only comes from Teamarr event channels; team channels also list
   // future games, which would otherwise appear before the guide is regenerated.
-  const slateGames = store.xmltv.games.filter(g => g.fromEventChannel);
+  const slateGames = store.xmltv.games.filter(g => g.fromEventChannel && g.home && g.away);
   const forDay = d => slateGames.filter(g => T.dateKey(g.start, tz) === d).map(g => enrich(g, n));
 
   const yGames = forDay(yday);

@@ -8,6 +8,7 @@ Start with the status page (`http://<host>:8095/`) and `docker logs nhl-tonight 
 | `encoder: libx264` although you have a GPU | GPU not passed to the container, or `video` capability missing | Keep the `deploy:` GPU block and `NVIDIA_DRIVER_CAPABILITIES=compute,video,utility`; test with the command in [installation](installation.md) |
 | `[m3u] failed: HTTP 403` | Dispatcharr Network Access blocks Docker networks | Allow `172.16.0.0/12` for M3U/EPG, or use the Dispatcharr plugin |
 | Channel numbers missing for new games | M3U re-read every 15 min; Teamarr just created new channels | `curl -X POST http://<host>:8095/api/refresh`, or the plugin's *Push settings now* |
+| Slate empty although Teamarr lists today's games | Before 1.1.1: a custom Teamarr sub-title template without the team names | Update to 1.1.1+: games on Teamarr event channels are recognised by their ESPN event id, whatever the title and sub-title templates say. The log line `[xmltv] ok: …` notes how many games had no team names |
 | `XMLTV URL not set` | No Teamarr URL configured | Settings page, `XMLTV_URL`, or select the Teamarr guide in the plugin |
 | Tuning in fails / stalls (on-demand) | Proxy gives up before the picture starts (~2 s) | Settings → Video stream → **Always on** |
 | Music silent | Off-air, music off, or nothing in folder and stream unreachable | Status page → Music card; try **Skip** |

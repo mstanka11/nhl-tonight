@@ -1,5 +1,13 @@
 # Changelog
 
+## App 1.1.1
+- **Custom Teamarr templates:** games on Teamarr event channels are found by the `<live/>` game block and their
+  ESPN event id, so the slate no longer depends on `{away_team} {at_vs} {home_team}` being in the sub-title. Team
+  names come from ESPN for those games. Feeds of one game (home/away, language) are always joined into one card.
+- **Channel order:** a game's channel numbers are listed lowest first (e.g. Teamarr home feed on the first channel,
+  away feed on the next), on the slate, matchup screens and in the guide text.
+- Thanks to the Dispatcharr Discord for the feedback.
+
 ## App 1.1.0 / Plugin 1.1.0 — Stanley Cup Playoffs
 - **Playoff mode** (`PLAYOFF_MODE` auto | on | off, settings page and plugin). Automatic follows ESPN's season type:
   on from the first postseason game, through the summer, off when the next season starts.

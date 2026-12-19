@@ -1,8 +1,10 @@
 // Parses the Teamarr XMLTV guide into a list of NHL games.
 //
 // What we rely on (seen in the real file):
-//  - Game blocks: title "NHL Hockey" with <live/>, sub-title "Away Team at Home Team"
-//  - Event channels: id "teamarr-event-<ESPN event id>" (optionally "-french" etc.)
+//  - Game blocks: <live/> flag. On event channels that is enough; on team channels also title "NHL Hockey"
+//    or category Hockey. Team names come from the sub-title "Away Team at Home Team" (or "Away @ Home") when
+//    the Teamarr template has them; otherwise from ESPN, using the event id in the channel id.
+//  - Event channels: id "teamarr-event-<ESPN event id>" (optionally "-french", home/away feeds etc.)
 //  - Team channels: id "ColoradoAvalanche.nhl" (also carry the game, but no ESPN id)
 //  - Postgame blocks may carry "Final: Home 6 - Away 3" in <desc>
 const { XMLParser } = require('fast-xml-parser');
@@ -16,6 +18,12 @@ function txt(v) {
   if (first === undefined || first === null) return '';
   if (typeof first === 'object') return String(first['#text'] ?? '').trim();
   return String(first).trim();
+}
+
+// "Away at Home" / "Away @ Home" -> { away, home }; null when the text has no such pair
+function parseTeams(text) {
+  const m = String(text || '').match(/^(.+?)\s+(?:at|@)\s+(.+)$/i);
+  return m ? { away: m[1].trim(), home: m[2].trim() } : null;
 }
 
 function parseXmltv(xmlText) {
@@ -43,7 +51,8 @@ function parseXmltv(xmlText) {
     };
   }
 
-  const games = new Map();      // key: subtitle|startISO
+  const games = new Map();      // key: "Away at Home|startISO", or "event:<id>" when the guide has no team names
+  const byEvent = new Map();    // ESPN event id -> game key (joins feeds / language variants of one game)
   const finals = [];            // postgame "Final:" lines
 
   for (const p of tv.programme || []) {
@@ -62,17 +71,22 @@ function parseXmltv(xmlText) {
       continue;
     }
 
-    const isGame = isLiveFlag && (cats.includes('hockey') || /^nhl hockey$/i.test(title)) && !/^coming up/i.test(title);
-    if (!isGame || !sub || !start) continue;
+    // event channels: any <live/> block is the game, whatever the title template says
+    const isGame = isLiveFlag && !/^coming up/i.test(title) &&
+      (ch.isEventChannel || cats.includes('hockey') || /^nhl hockey$/i.test(title));
+    if (!isGame || !start) continue;
 
-    const parts = sub.split(/\s+at\s+/i);
-    if (parts.length !== 2) continue;
-    const [away, home] = parts.map(s => s.trim());
+    const teams = parseTeams(sub) || parseTeams(title);
+    let key = (ch.isEventChannel && byEvent.get(ch.eventId)) || null;
+    if (!key && teams) key = `${teams.away} at ${teams.home}|${start.toISOString()}`;
+    if (!key && ch.isEventChannel) key = `event:${ch.eventId}`;
+    if (!key) continue;                 // team channel without team names: nothing to match it with
+    if (ch.isEventChannel) byEvent.set(ch.eventId, key);
 
-    const key = `${sub}|${start.toISOString()}`;
     if (!games.has(key)) {
       games.set(key, {
-        key, away, home, start, stop,
+        key, away: teams ? teams.away : null, home: teams ? teams.home : null, start, stop,
+        teamsFrom: teams ? 'guide' : null,
         eventId: null,
         fromEventChannel: false,
         channels: [],
@@ -82,6 +96,7 @@ function parseXmltv(xmlText) {
       });
     }
     const g = games.get(key);
+    if (!g.away && teams) { g.away = teams.away; g.home = teams.home; g.teamsFrom = 'guide'; }
     if (stop && (!g.stop || stop > g.stop)) g.stop = stop;
     g.channels.push({ id: ch.id, displayName: ch.displayName, variant: ch.variant || null, isEventChannel: !!ch.isEventChannel });
     if (ch.isEventChannel) {
@@ -99,4 +114,4 @@ function parseXmltv(xmlText) {
   return { channels, games: [...games.values()].sort((a, b) => a.start - b.start) };
 }
 
-module.exports = { parseXmltv };
+module.exports = { parseXmltv, parseTeams };
