@@ -1,5 +1,13 @@
 # Changelog
 
+## App 1.3.0 — NHL live feed
+- **Scores and goals from the NHL's own live feed** while games are in progress (`api-web.nhle.com`), which usually
+  reports goals sooner than ESPN. ESPN still supplies everything else and is used automatically when the NHL feed
+  is unavailable. Setting: *Live scores from* (settings page, `LIVE_SOURCE` = `nhl` | `espn`, default `nhl`).
+- The goal banner names the scorer straight from the NHL feed (no extra request).
+- Live polling lands within 2 s of the chosen interval (was up to 5 s late).
+- Status page: new *NHL live feed* card; goal log lines say which source saw the goal first.
+
 ## App 1.2.0 / Plugin 1.2.0 — faster goal alerts
 - **Instant updates:** score changes and goals are pushed to the TV page the moment they are seen
   (`/api/events`), instead of waiting for its next refresh (up to 10 s).

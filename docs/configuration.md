@@ -58,6 +58,7 @@ is the source of truth.
 | Video bitrate (kbps) | `VIDEO_BITRATE_K` | 4000 | Restart the stream after changing |
 | Refresh intervals | `XMLTV_REFRESH_MIN` / `M3U_REFRESH_MIN` | 15 / 15 | |
 | Live score refresh | `ESPN_LIVE_REFRESH_SEC` | 15 | 10–60 s; how often ESPN is checked while a game is in progress (30 s around puck drop and finals) |
+| Live scores from | `LIVE_SOURCE` | `nhl` | `nhl` = the NHL's own live feed for scores, clock and goals of games in progress (ESPN for everything else, and as fallback); `espn` = ESPN only |
 | Live delay | `LIVE_DELAY_SEC` | 0 | 0–180 s; holds live scores and goal alerts back to match game streams that run behind real time |
 | Force mode (testing) | `FORCE_MODE` | — | Any mode above |
 | Pretend time (testing) | `TEST_NOW` | — | ISO time, e.g. `2026-12-05T22:40:00Z`. `2026-05-10T19:00:00-06:00` previews playoff mode with the real 2025-26 playoffs |

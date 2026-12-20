@@ -50,7 +50,8 @@ const defaults = {
   xmltvRefreshMin: envNum('XMLTV_REFRESH_MIN', 15),
   m3uRefreshMin: envNum('M3U_REFRESH_MIN', 15),
   espnLiveRefreshSec: envNum('ESPN_LIVE_REFRESH_SEC', 15),   // while a game is in progress (10-60)
-  liveDelaySec: envNum('LIVE_DELAY_SEC', 0),                  // hold live scores and goal alerts back (0-180) to match delayed game streams
+  liveDelaySec: envNum('LIVE_DELAY_SEC', 0),
+  liveSource: process.env.LIVE_SOURCE === 'espn' ? 'espn' : 'nhl',   // nhl = NHL live feed for scores/goals (ESPN fallback) | espn                  // hold live scores and goal alerts back (0-180) to match delayed game streams
   espnIdleRefreshMin: envNum('ESPN_IDLE_REFRESH_MIN', 15),
   standingsRefreshMin: envNum('STANDINGS_REFRESH_MIN', 60),
   theme: process.env.THEME || 'dark-ice',             // dark-ice | team-colors | broadcast | neon | minimal
@@ -134,6 +135,7 @@ function coerce(patch) {
     else if (k === 'favoriteExtraChannels') out[k] = Array.isArray(v) ? v.filter(x => x && x.name && x.chno) : parseExtraChannels(String(v || ''));
     else if (k === 'timezone') { const z = validTz(v); if (z) out[k] = z; else if (v) console.warn(`[config] unknown time zone "${v}" ignored`); }
     else if (k === 'timeFormat') out[k] = v === '24h' ? '24h' : '12h';
+    else if (k === 'liveSource') out[k] = v === 'espn' ? 'espn' : 'nhl';
     else if (k === 'playoffMode') out[k] = ['auto', 'on', 'off'].includes(v) ? v : 'auto';
     else if (k === 'raceStart') { const m = String(v || '').trim().match(/^(\d{1,2})-(\d{1,2})$/); if (m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) out[k] = `${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; }
     else if (d === null) out[k] = (v === '' || v === 'auto' || v === null) ? null : v;

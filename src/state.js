@@ -6,6 +6,7 @@ const { parseXmltv } = require('./sources/xmltv');
 const { parseM3u, normName } = require('./sources/m3u');
 const espn = require('./sources/espn');
 const playoffs = require('./playoffs');
+const nhl = require('./sources/nhl');
 const T = require('./util/time');
 const fs = require('fs');
 const path = require('path');
@@ -18,6 +19,7 @@ const store = {
   managed: null,         // { by, version, at } when the Dispatcharr plugin is the source of truth
   boards: {},            // dateKey -> { events, at }
   espn: { at: null, err: null },
+  nhl: { at: null, err: null, live: 0 },  // NHL live feed (scores and goals of games in progress)
   teams: { list: [], at: null, err: null },
   standings: { groups: [], at: null, err: null },
   finalSeen: {},         // game key -> Date first seen as final
@@ -112,10 +114,45 @@ function applyBoard(key, events, at, seq) {
   return true;
 }
 
+// NHL live feed: for games in progress (or due to start), take scores, clock and goals from the NHL's own feed
+// when it is ahead of ESPN. A team's score only ever moves up here; ESPN corrects disallowed goals later.
+async function overlayNhl(events) {
+  if (cfg.get().liveSource === 'espn') return;
+  const t = now().getTime();
+  const cand = events.filter(e => e.home && e.away && (e.state === 'in' ||
+    (e.state === 'pre' && t >= e.date.getTime() - 5 * MIN && t < e.date.getTime() + 5 * 60 * MIN)));
+  if (!cand.length) return;
+  const byDate = {};
+  try {
+    for (const e of cand) {
+      const d = T.dateKey(e.date, 'America/New_York');        // the NHL groups games by Eastern date
+      if (!byDate[d]) byDate[d] = await nhl.scores(d);
+      const A = nhl.espnAbbr, nick = s => String(s || '').toLowerCase();
+      const ng = byDate[d].find(x => x.away.abbr === A(e.away.abbr) && x.home.abbr === A(e.home.abbr)) ||
+        byDate[d].find(x => x.home.name && nick(x.home.name) === nick(e.home.shortName) && x.start && Math.abs(x.start - e.date) < 30 * MIN);
+      if (!ng || !ng.live) continue;
+      let changed = false;
+      for (const side of ['away', 'home']) {
+        if (ng[side].score != null && ng[side].score > (e[side].score ?? 0)) { e[side].score = ng[side].score; changed = true; }
+      }
+      if (e.state === 'pre') { e.state = 'in'; changed = true; }
+      if (ng.detail) e.detail = ng.detail;
+      e.nhlGoals = ng.goals;
+      if (changed) e.liveSource = 'nhl';
+    }
+    if (store.nhl.err) console.log('[nhl] live feed is answering again');
+    store.nhl = { at: new Date(), err: null, live: Object.values(byDate).flat().filter(g => g.live).length };
+  } catch (e) {
+    if (!store.nhl.err) console.error('[nhl] live feed failed (using ESPN only until it answers):', e.message);
+    store.nhl = { ...store.nhl, err: e.message };
+  }
+}
+
 // Live delay (setting liveDelaySec): a board with a game in progress is read now but shown that many seconds
 // later, so scores and goal alerts on the channel line up with game streams that run behind real time.
 async function refreshBoard(key) {
   const events = await espn.scoreboard(key);
+  await overlayNhl(events);
   const seq = ++boardSeq, at = new Date();
   const delayMs = Math.min(180, Math.max(0, Number(cfg.get().liveDelaySec) || 0)) * 1000;
   const prev = store.boards[key];
@@ -184,25 +221,27 @@ async function detectGoals(dayKeys) {
       for (const [side, before, after] of [['away', prev.a, cur.a], ['home', prev.h, cur.h]]) {
         if (after > before) {
           const t = e[side];
+          const ng = (e.nhlGoals || []).filter(x => x.team === nhl.espnAbbr(t.abbr) && (x.away == null || (x.away === cur.a && x.home === cur.h)));
+          const nhlScorer = ng.length ? `${ng[ng.length - 1].name}${ng[ng.length - 1].toDate ? ` (${ng[ng.length - 1].toDate})` : ''}` : null;
           fresh.push({
             id: `${e.id}:${cur.a}-${cur.h}:${side}`, eventId: e.id, at: new Date(),
             team: { abbr: t.abbr, name: t.name, shortName: t.shortName, id: t.id, color: t.color, altColor: t.altColor },
             away: { abbr: e.away.abbr, score: cur.a, id: e.away.id }, home: { abbr: e.home.abbr, score: cur.h, id: e.home.id },
-            detail: e.detail, favGoal: t.abbr === fav, favGame: [e.home.abbr, e.away.abbr].includes(fav), scorer: null
+            detail: e.detail, favGoal: t.abbr === fav, favGame: [e.home.abbr, e.away.abbr].includes(fav), scorer: nhlScorer, source: e.liveSource || 'espn'
           });
         }
       }
     }
   }
   for (const g of fresh) {
-    // fetch the play-by-play right away to name the scorer
-    try {
+    // name the scorer: the NHL feed usually has it already; otherwise ESPN's play-by-play (at most 2.5 s)
+    if (!g.scorer) try {
       const sm = await Promise.race([espn.summary(g.eventId), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 2500))]);
       store.summaries[g.eventId] = sm;
       const mine = sm.scoring.filter(p => p.teamId === String(g.team.id));
       if (mine.length) g.scorer = mine[mine.length - 1].text;
     } catch {}
-    console.log(`[goal] ${g.team.abbr} scores: ${g.away.abbr} ${g.away.score} - ${g.home.score} ${g.home.abbr}${g.scorer ? ' · ' + g.scorer : ''}`);
+    console.log(`[goal] ${g.team.abbr} scores: ${g.away.abbr} ${g.away.score} - ${g.home.score} ${g.home.abbr}${g.scorer ? ' · ' + g.scorer : ''} (via ${g.source === 'nhl' ? 'NHL feed' : 'ESPN'})`);
     store.goals.push(g);
     if (goalListener) { try { goalListener(g); } catch {} }
     emit('goal', { id: g.id });
@@ -493,6 +532,7 @@ function buildState() {
       espnStandings: { at: store.standings.at, err: store.standings.err, groups: store.standings.groups.map(g => g.name) },
       espnLeaders: { at: store.leaders.at, err: store.leaders.err, boards: store.leaders.boards.map(b => b.key) },
       espnSummaries: { count: Object.keys(store.summaries).length },
+      nhlLive: { ...store.nhl, enabled: c.liveSource !== 'espn' },
       teamHistory: { at: store.history.at, err: store.history.err, teams: Object.keys(store.history.teams).length }
     }
   };
@@ -542,7 +582,7 @@ function start() {
   loadHistory();
   playoffs.load();
   tick();
-  setInterval(tick, 5000);   // fine-grained so the jittered schedules land close to their target times
+  setInterval(tick, 2000);   // fine-grained so live polling lands close to its target interval
 }
 
 function refreshAll() {

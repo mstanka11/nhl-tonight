@@ -107,6 +107,7 @@ async function load() {
       card('ESPN teams', src.espnTeams, `${src.espnTeams.teams} teams`) +
       card('ESPN standings', src.espnStandings, `groups: ${esc(src.espnStandings.groups.join(', '))}`) +
       card('ESPN league leaders', src.espnLeaders, `boards: ${esc((src.espnLeaders.boards || []).join(', '))}`) +
+      card('NHL live feed', src.nhlLive, src.nhlLive.enabled ? `scores and goals of games in progress · ${src.nhlLive.live || 0} live now` : 'off (ESPN only)') +
       card('ESPN game summaries', { at: src.espnSummaries.count ? new Date().toISOString() : null }, `${src.espnSummaries.count} games loaded`) +
       card('Team history', src.teamHistory, `${src.teamHistory.teams} teams`) +
       (s.playoffs ? card('Playoffs', { at: s.playoffs.season ? new Date().toISOString() : null, err: s.playoffs.history.err },

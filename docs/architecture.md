@@ -31,7 +31,7 @@
 
 ## Notes
 
-- **Timing:** ESPN refreshes every 15 s while a game is in progress (`ESPN_LIVE_REFRESH_SEC`), 30 s around puck drop and finals, 15 min otherwise. Score changes and goals are pushed to the TV page at once over `/api/events` (server-sent events); an optional live delay (`LIVE_DELAY_SEC`) holds them back; summaries every 2 min live,
+- **Timing:** ESPN refreshes every 15 s while a game is in progress (`ESPN_LIVE_REFRESH_SEC`), 30 s around puck drop and finals, 15 min otherwise. While a game is in progress, scores, clock and goals come from the NHL's own feed (`api-web.nhle.com/v1/score/<date>`) when it is ahead of ESPN, with ESPN as fallback (`LIVE_SOURCE`). Score changes and goals are pushed to the TV page at once over `/api/events` (server-sent events); an optional live delay (`LIVE_DELAY_SEC`) holds them back; summaries every 2 min live,
   once after final; standings and leaders hourly; Teamarr guide every 15 min.
 - **Being polite to ESPN** (an unofficial API with no published limits):
   - one set of requests per container, however many people watch (everything is served from a cache);
