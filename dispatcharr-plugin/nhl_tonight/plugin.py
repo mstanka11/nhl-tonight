@@ -15,7 +15,7 @@ import time
 
 import requests
 
-PLUGIN_VERSION = "1.1.0"
+PLUGIN_VERSION = "1.2.0"
 SYNC_SECONDS = 60          # how often the service checks for changes
 HEARTBEAT_SECONDS = 600    # push even without changes this often
 HTTP_TIMEOUT = 8
@@ -121,6 +121,11 @@ def build_fields(epg_options=None, epg_default="none", group_options=None, group
         {"id": "goal_sound", "label": "Goal horn", "type": "select", "default": "favorite", "section": "sec_game",
          "options": _opts([("favorite", "Favorite team goals"), ("all", "Every goal"), ("off", "Off")])},
         {"id": "fav_score_bug", "label": "Favorite live score in the corner", "type": "boolean", "default": True, "section": "sec_game"},
+        {"id": "live_refresh_sec", "label": "Live score refresh", "type": "select", "default": "15", "section": "sec_game",
+         "options": _opts([("10", "Every 10 seconds"), ("15", "Every 15 seconds"), ("20", "Every 20 seconds"), ("30", "Every 30 seconds")]),
+         "help_text": "How often ESPN is checked while a game is in progress."},
+        {"id": "live_delay_sec", "label": "Live delay (seconds, 0-180)", "type": "number", "default": 0, "section": "sec_game",
+         "help_text": "Holds live scores and goal alerts back to match game streams that run behind real time (often 30-60). 0 = no delay."},
 
         {"id": "sec_music", "type": "section", "label": "Music"},
         {"id": "music_source", "label": "Music source", "type": "select", "default": "folder", "section": "sec_music",
@@ -280,6 +285,8 @@ class Plugin:
             "streamMode": s.get("stream_mode"), "idleStopMin": _num(s.get("idle_stop_min"), 3),
             "videoEncoder": s.get("video_encoder"), "videoBitrateK": _num(s.get("video_bitrate_k"), 4000),
             "timeFormat": "24h" if s.get("time_format") == "24h" else "12h",
+            "espnLiveRefreshSec": _num(s.get("live_refresh_sec"), 15),
+            "liveDelaySec": _num(s.get("live_delay_sec"), 0),
         }
         tz = (s.get("time_zone_other") or "").strip() or (s.get("time_zone") or "container")
         if tz != "container":

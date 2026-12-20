@@ -49,7 +49,8 @@ const defaults = {
   offAirDelayMin: envNum('OFFAIR_DELAY_MIN', 60),
   xmltvRefreshMin: envNum('XMLTV_REFRESH_MIN', 15),
   m3uRefreshMin: envNum('M3U_REFRESH_MIN', 15),
-  espnLiveRefreshSec: envNum('ESPN_LIVE_REFRESH_SEC', 30),
+  espnLiveRefreshSec: envNum('ESPN_LIVE_REFRESH_SEC', 15),   // while a game is in progress (10-60)
+  liveDelaySec: envNum('LIVE_DELAY_SEC', 0),                  // hold live scores and goal alerts back (0-180) to match delayed game streams
   espnIdleRefreshMin: envNum('ESPN_IDLE_REFRESH_MIN', 15),
   standingsRefreshMin: envNum('STANDINGS_REFRESH_MIN', 60),
   theme: process.env.THEME || 'dark-ice',             // dark-ice | team-colors | broadcast | neon | minimal
@@ -125,7 +126,9 @@ function coerce(patch) {
   for (const [k, v] of Object.entries(patch || {})) {
     if (!(k in defaults)) continue;
     const d = defaults[k];
-    if (typeof d === 'number') { const n = Number(v); if (Number.isFinite(n)) out[k] = n; }
+    const LIMITS = { espnLiveRefreshSec: [10, 60], liveDelaySec: [0, 180] };
+    if (LIMITS[k]) { const n = Math.round(Number(v)); if (Number.isFinite(n)) out[k] = Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], n)); }
+    else if (typeof d === 'number') { const n = Number(v); if (Number.isFinite(n)) out[k] = n; }
     else if (typeof d === 'boolean') out[k] = v === true || v === 'true' || v === 'on' || v === 1;
     else if (k === 'screens') out[k] = { ...current.screens, ...(v || {}) };
     else if (k === 'favoriteExtraChannels') out[k] = Array.isArray(v) ? v.filter(x => x && x.name && x.chno) : parseExtraChannels(String(v || ''));

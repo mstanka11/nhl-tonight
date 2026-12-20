@@ -95,11 +95,38 @@ async function refreshM3u() {
   }
 }
 
-async function refreshBoard(key) {
-  const events = await espn.scoreboard(key);
-  store.boards[key] = { events, at: new Date() };
+// ---- live updates pushed to the TV page (server-sent events) ----
+const updateListeners = new Set();
+function onUpdate(fn) { updateListeners.add(fn); return () => updateListeners.delete(fn); }
+function emit(type, payload) { for (const fn of updateListeners) { try { fn(type, payload); } catch {} } }
+const scoreSig = events => JSON.stringify((events || []).map(e => [e.id, e.state, e.home && e.home.score, e.away && e.away.score, e.detail]));
+
+let boardSeq = 0;
+function applyBoard(key, events, at, seq) {
+  const prev = store.boards[key];
+  if (prev && prev.seq > seq) return false;               // a newer read already landed
+  store.boards[key] = { events, at, seq };
   const today = T.dateKey(now(), cfg.get().timezone);
   playoffs.ingest(events, key, key < today && events.every(e => e.completed));
+  if (!prev || scoreSig(prev.events) !== scoreSig(events)) emit('scores');
+  return true;
+}
+
+// Live delay (setting liveDelaySec): a board with a game in progress is read now but shown that many seconds
+// later, so scores and goal alerts on the channel line up with game streams that run behind real time.
+async function refreshBoard(key) {
+  const events = await espn.scoreboard(key);
+  const seq = ++boardSeq, at = new Date();
+  const delayMs = Math.min(180, Math.max(0, Number(cfg.get().liveDelaySec) || 0)) * 1000;
+  const prev = store.boards[key];
+  const live = events.some(e => e.state === 'in') || (prev && prev.events.some(e => e.state === 'in'));
+  if (delayMs > 0 && live && prev) {
+    setTimeout(async () => {
+      if (applyBoard(key, events, at, seq)) await detectGoals([key]);
+    }, delayMs);
+    return prev.events;
+  }
+  applyBoard(key, events, at, seq);
   return events;
 }
 
@@ -170,7 +197,7 @@ async function detectGoals(dayKeys) {
   for (const g of fresh) {
     // fetch the play-by-play right away to name the scorer
     try {
-      const sm = await espn.summary(g.eventId);
+      const sm = await Promise.race([espn.summary(g.eventId), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 2500))]);
       store.summaries[g.eventId] = sm;
       const mine = sm.scoring.filter(p => p.teamId === String(g.team.id));
       if (mine.length) g.scorer = mine[mine.length - 1].text;
@@ -178,6 +205,7 @@ async function detectGoals(dayKeys) {
     console.log(`[goal] ${g.team.abbr} scores: ${g.away.abbr} ${g.away.score} - ${g.home.score} ${g.home.abbr}${g.scorer ? ' · ' + g.scorer : ''}`);
     store.goals.push(g);
     if (goalListener) { try { goalListener(g); } catch {} }
+    emit('goal', { id: g.id });
   }
   store.goals = store.goals.filter(g => Date.now() - g.at < 15 * MIN);
 }
@@ -490,8 +518,10 @@ async function tick() {
     if (t >= due.espn) {
       await refreshEspn();
       const s = buildState();
+      // a game in progress: fast (espnLiveRefreshSec, default 15 s); about to start or wrapping up: 30 s; else idle
+      const inPlay = Object.values(store.boards).some(b => b.events.some(e => e.state === 'in'));
       const busy = s.counts.live > 0 || s.games.some(g => g.phase === 'upcoming' && g.start - now() < 15 * MIN);
-      due.espn = t + jit(busy ? c.espnLiveRefreshSec * 1000 : c.espnIdleRefreshMin * MIN);
+      due.espn = t + jit(inPlay ? Math.max(10, c.espnLiveRefreshSec) * 1000 : busy ? 30 * 1000 : c.espnIdleRefreshMin * MIN);
     }
     if (t >= due.standings) { await refreshStandings(); due.standings = t + jit(c.standingsRefreshMin * MIN); }
     // leaders switch between season and playoff stats when playoff mode turns on or off
@@ -648,4 +678,4 @@ function tvPayload() {
   };
 }
 
-module.exports = { start, getState, tvPayload, refreshAll, initClock, loadHistory, onGoal, applyChannelMap, store, _test: { refreshXmltv, refreshM3u, detectGoals } };
+module.exports = { start, getState, tvPayload, refreshAll, initClock, loadHistory, onGoal, onUpdate, applyChannelMap, store, _test: { refreshXmltv, refreshM3u, detectGoals } };

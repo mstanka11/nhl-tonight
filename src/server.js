@@ -23,6 +23,15 @@ app.get('/preview', (req, res) => res.sendFile(path.join(__dirname, 'web', 'prev
 app.use('/tv-assets', express.static(path.join(__dirname, 'web', 'tv')));
 app.use('/fonts', express.static(path.join(__dirname, '..', 'node_modules', '@fontsource')));
 app.get('/api/tv', (req, res) => res.json(state.tvPayload()));
+// Server-sent events: tells the TV page the moment scores change or a goal is detected, so it does not wait
+// for its next regular refresh. Events: "scores", "goal"; a comment line every 25 s keeps proxies from closing it.
+app.get('/api/events', (req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+  res.write('retry: 3000\n\n');
+  const off = state.onUpdate((type, payload) => res.write(`event: ${type}\ndata: ${JSON.stringify(payload || {})}\n\n`));
+  const ka = setInterval(() => res.write(': keep-alive\n\n'), 25000);
+  req.on('close', () => { off(); clearInterval(ka); });
+});
 app.get('/api/debug/summary/:id', (req, res) => res.json(state.store.summaries[req.params.id] || { error: 'not loaded yet' }));
 app.get('/favicon.ico', (req, res) => res.status(204).end());
 

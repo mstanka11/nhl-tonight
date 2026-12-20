@@ -111,6 +111,16 @@
         <label><input type="radio" name="goalSound" value="off"><span>Off</span></label>
       </div></div>
     <div class="row"><label class="k">Favorite score bug</label><label class="chip" style="width:max-content"><input type="checkbox" data-k="favScoreBug"> Live score in the top-left corner during favorite-team games</label></div>
+    <div class="row"><label class="k">Live score refresh</label>
+      <div class="seg">
+        <label><input type="radio" name="espnLiveRefreshSec" value="10"><span>10 s</span></label>
+        <label><input type="radio" name="espnLiveRefreshSec" value="15"><span>15 s</span></label>
+        <label><input type="radio" name="espnLiveRefreshSec" value="20"><span>20 s</span></label>
+        <label><input type="radio" name="espnLiveRefreshSec" value="30"><span>30 s</span></label>
+      </div>
+      <div class="hint">How often ESPN is checked while a game is in progress. Goals reach the screen right after they are seen.</div></div>
+    <div class="row"><label class="k">Live delay (seconds)</label><input type="number" min="0" max="180" step="5" data-k="liveDelaySec" style="max-width:110px">
+      <div class="hint">Holds live scores and goal alerts back so they don't spoil games you watch on a delayed stream. 0 = show as soon as ESPN has them; try the delay of your game streams (often 30–60).</div></div>
   </section>
 
   <section>
@@ -248,7 +258,7 @@ function fill(s) {
     if (k === 'favoriteExtraChannels') v = (v || []).map(x => `${x.name}=${x.chno}`).join(', ');
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
   }
-  for (const name of ['theme', 'indicator', 'progressBar', 'timeFormat', 'playoffMode', 'musicSource', 'goalSound', 'streamMode']) {
+  for (const name of ['theme', 'indicator', 'progressBar', 'timeFormat', 'playoffMode', 'espnLiveRefreshSec', 'musicSource', 'goalSound', 'streamMode']) {
     const r = $(`input[name="${name}"][value="${s[name]}"]`); if (r) r.checked = true;
   }
   const chip = ([k, l]) => `<label class="chip"><input type="checkbox" data-screen="${k}" ${(s.screens || {})[k] !== false ? 'checked' : ''}> ${l}</label>`;
@@ -261,7 +271,7 @@ function fill(s) {
 function collect() {
   const out = {};
   for (const el of $$('[data-k]')) out[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
-  for (const name of ['theme', 'indicator', 'progressBar', 'timeFormat', 'playoffMode', 'musicSource', 'goalSound', 'streamMode']) { const r = $(`input[name="${name}"]:checked`); if (r) out[name] = r.value; }
+  for (const name of ['theme', 'indicator', 'progressBar', 'timeFormat', 'playoffMode', 'espnLiveRefreshSec', 'musicSource', 'goalSound', 'streamMode']) { const r = $(`input[name="${name}"]:checked`); if (r) out[name] = r.value; }
   out.screens = Object.fromEntries($$('[data-screen]').map(c => [c.dataset.screen, c.checked]));
   return out;
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## App 1.2.0 / Plugin 1.2.0 — faster goal alerts
+- **Instant updates:** score changes and goals are pushed to the TV page the moment they are seen
+  (`/api/events`), instead of waiting for its next refresh (up to 10 s).
+- **Live score refresh** while a game is in progress: every 15 s by default (was 30 s), adjustable 10 / 15 / 20 / 30 s
+  (settings page, plugin, `ESPN_LIVE_REFRESH_SEC`). Around puck drop and finals: 30 s.
+- **Live delay** (0–180 s, default 0): holds live scores and goal alerts back so they don't spoil games watched on a
+  delayed stream (settings page, plugin, `LIVE_DELAY_SEC`).
+- The scorer lookup can no longer hold a goal alert back by more than 2.5 s.
+
 ## App 1.1.1
 - **Custom Teamarr templates:** games on Teamarr event channels are found by the `<live/>` game block and their
   ESPN event id, so the slate no longer depends on `{away_team} {at_vs} {home_team}` being in the sub-title. Team

@@ -844,8 +844,11 @@
     }
     if (qs.get('pipeline')) { await checkActive(); setInterval(checkActive, 700); }
     if (!asleep) next();
-    setInterval(async () => {
+    let busy = false, again = false;
+    const refresh = async () => {
       if (asleep) return;
+      if (busy) { again = true; return; }
+      busy = true;
       try {
         const prevMode = data.mode;
         await load();
@@ -854,7 +857,18 @@
         else if (sig !== lastSig) { refreshCurrent(); }
         lastSig = sig;
       } catch (e) { console.error(e); }
-    }, 10000);
+      busy = false;
+      if (again) { again = false; refresh(); }
+    };
+    setInterval(refresh, 10000);
+    // pushed by the server the moment a score changes or a goal is detected
+    try {
+      const es = new EventSource('/api/events');
+      let t = null;
+      const soon = () => { clearTimeout(t); t = setTimeout(refresh, 150); };
+      es.addEventListener('scores', soon);
+      es.addEventListener('goal', soon);
+    } catch (e) { console.error(e); }
   }
   boot();
 })();
