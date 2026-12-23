@@ -40,7 +40,7 @@ function buildEpg(state, baseUrl) {
 
   // games for a local date: Teamarr event channels first, ESPN schedule as fallback
   function gamesFor(key) {
-    const ev = store.xmltv.games.filter(g => g.fromEventChannel && g.home && g.away && T.dateKey(g.start, tz) === key);
+    const ev = store.xmltv.games.filter(g => g.nhl && g.fromEventChannel && g.home && g.away && T.dateKey(g.start, tz) === key);
     if (ev.length) return ev.map(g => ({ start: g.start, stop: g.stop, label: `${abbr(g.away)} @ ${abbr(g.home)}`, chno: chnoFor(g), key: g.key }));
     const b = store.boards[key];
     if (!b) return null; // unknown day

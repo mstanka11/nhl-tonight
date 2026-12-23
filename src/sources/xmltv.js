@@ -71,9 +71,11 @@ function parseXmltv(xmlText) {
       continue;
     }
 
-    // event channels: any <live/> block is the game, whatever the title template says
-    const isGame = isLiveFlag && !/^coming up/i.test(title) &&
-      (ch.isEventChannel || cats.includes('hockey') || /^nhl hockey$/i.test(title));
+    // Teamarr's guide holds every sport. hockey = the programme says it is hockey (category, title, sub-title or
+    // channel name). Event channels: any <live/> block is a game whatever the title template says; whether it is
+    // an NHL game is decided later against ESPN's NHL scoreboard (state.js), so other sports are left out.
+    const hockey = cats.includes('hockey') || /\b(nhl|hockey)\b/i.test(`${title} ${sub} ${ch.displayName || ''}`) || /\.nhl$/i.test(ch.id);
+    const isGame = isLiveFlag && !/^coming up/i.test(title) && (ch.isEventChannel || hockey);
     if (!isGame || !start) continue;
 
     const teams = parseTeams(sub) || parseTeams(title);
@@ -87,6 +89,8 @@ function parseXmltv(xmlText) {
       games.set(key, {
         key, away: teams ? teams.away : null, home: teams ? teams.home : null, start, stop,
         teamsFrom: teams ? 'guide' : null,
+        hockey: false,
+        nhl: false,            // set by state.js: confirmed NHL game
         eventId: null,
         fromEventChannel: false,
         channels: [],
@@ -97,6 +101,7 @@ function parseXmltv(xmlText) {
     }
     const g = games.get(key);
     if (!g.away && teams) { g.away = teams.away; g.home = teams.home; g.teamsFrom = 'guide'; }
+    if (hockey) g.hockey = true;
     if (stop && (!g.stop || stop > g.stop)) g.stop = stop;
     g.channels.push({ id: ch.id, displayName: ch.displayName, variant: ch.variant || null, isEventChannel: !!ch.isEventChannel });
     if (ch.isEventChannel) {

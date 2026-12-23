@@ -1,5 +1,11 @@
 # Changelog
 
+## App 1.3.1
+- Fix (since 1.1.1): with a Teamarr guide that covers several sports, games of other sports (NBA, college,
+  other hockey leagues) appeared on the slate and in the channel guide. A game now counts only when its ESPN event
+  id is on ESPN's NHL scoreboard; for days without a loaded NHL scoreboard, the guide's hockey/NHL markers decide.
+  Custom Teamarr templates keep working.
+
 ## App 1.3.0 — NHL live feed
 - **Scores and goals from the NHL's own live feed** while games are in progress (`api-web.nhle.com`), which usually
   reports goals sooner than ESPN. ESPN still supplies everything else and is used automatically when the NHL feed

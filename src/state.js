@@ -49,8 +49,9 @@ async function refreshXmltv() {
     const parsed = parseXmltv(text);
     store.xmltv = { ...parsed, at: new Date(), err: null, count: parsed.games.length };
     resolveGuideTeams();
-    const noNames = parsed.games.filter(g => g.fromEventChannel && g.teamsFrom !== 'guide').length;
-    console.log(`[xmltv] ok: ${parsed.games.length} game blocks, ${Object.keys(parsed.channels).length} channels` +
+    const nhlCount = parsed.games.filter(g => g.nhl).length;
+    const noNames = parsed.games.filter(g => g.nhl && g.fromEventChannel && g.teamsFrom !== 'guide').length;
+    console.log(`[xmltv] ok: ${nhlCount} NHL game blocks (${parsed.games.length} in the guide), ${Object.keys(parsed.channels).length} channels` +
       (noNames ? ` (${noNames} without team names in the sub-title; teams taken from ESPN by event id)` : ''));
   } catch (e) {
     store.xmltv.err = e.message;
@@ -60,12 +61,19 @@ async function refreshXmltv() {
 
 // Teamarr event channels carry the ESPN event id, so ESPN's team names are used for those games. This keeps the
 // slate working with custom Teamarr title/sub-title templates that leave the team names out.
+//
+// It also decides which guide games are NHL games (g.nhl): Teamarr's guide covers every sport. A game on an event
+// channel is NHL when its ESPN event id is on ESPN's NHL scoreboard. For a day whose NHL scoreboard isn't loaded
+// (later days in the guide), or a team channel without an event id, the guide's own hockey markers decide.
 function resolveGuideTeams() {
+  const tz = cfg.get().timezone;
   const byId = new Map();
-  for (const b of Object.values(store.boards)) for (const e of b.events) byId.set(e.id, e);
+  const loaded = new Set();
+  for (const [k, b] of Object.entries(store.boards)) { if (b.events.length) loaded.add(k); for (const e of b.events) byId.set(String(e.id), e); }
   for (const g of store.xmltv.games || []) {
     const e = g.eventId && byId.get(String(g.eventId));
     if (e && e.home && e.away && e.home.name && e.away.name) { g.away = e.away.name; g.home = e.home.name; if (!g.teamsFrom) g.teamsFrom = 'espn'; }
+    g.nhl = !!e || (g.hockey && !(g.eventId && loaded.has(T.dateKey(g.start, tz))));
   }
 }
 
@@ -456,7 +464,7 @@ function buildState() {
 
   // Today's slate only comes from Teamarr event channels; team channels also list
   // future games, which would otherwise appear before the guide is regenerated.
-  const slateGames = store.xmltv.games.filter(g => g.fromEventChannel && g.home && g.away);
+  const slateGames = store.xmltv.games.filter(g => g.nhl && g.fromEventChannel && g.home && g.away);
   const forDay = d => slateGames.filter(g => T.dateKey(g.start, tz) === d).map(g => enrich(g, n));
 
   const yGames = forDay(yday);
@@ -656,7 +664,7 @@ function tvPayload() {
   const favFull = (teamsById[fav.id] || {}).name;
   const nowD = now();
   const upcoming = store.xmltv.games
-    .filter(g => favFull && (g.home === favFull || g.away === favFull) && g.start > nowD && (!favGame || g.start.getTime() !== new Date(favGame.start).getTime()))
+    .filter(g => g.nhl && favFull && (g.home === favFull || g.away === favFull) && g.start > nowD && (!favGame || g.start.getTime() !== new Date(favGame.start).getTime()))
     .sort((a, b) => a.start - b.start)[0];
   if (upcoming) {
     const home = upcoming.home === favFull;
