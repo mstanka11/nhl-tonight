@@ -51,7 +51,12 @@ const defaults = {
   m3uRefreshMin: envNum('M3U_REFRESH_MIN', 15),
   espnLiveRefreshSec: envNum('ESPN_LIVE_REFRESH_SEC', 15),   // while a game is in progress (10-60)
   liveDelaySec: envNum('LIVE_DELAY_SEC', 0),
-  liveSource: process.env.LIVE_SOURCE === 'espn' ? 'espn' : 'nhl',   // nhl = NHL live feed for scores/goals (ESPN fallback) | espn                  // hold live scores and goal alerts back (0-180) to match delayed game streams
+  liveSource: process.env.LIVE_SOURCE === 'espn' ? 'espn' : 'nhl',
+  // ---- where to watch ----
+  watchTv: process.env.WATCH_TV !== 'false',                  // also list TV networks carrying a game (matched to your channels)
+  watchCountries: ['CA', 'US'].includes(process.env.WATCH_COUNTRIES) ? process.env.WATCH_COUNTRIES : 'all',
+  watchRules: process.env.WATCH_RULES || '',                  // "NETWORK = 97" lines; see src/watch.js
+  slateChannels: envNum('SLATE_CHANNELS', 2),                 // channels on each slate card (0 = all)   // nhl = NHL live feed for scores/goals (ESPN fallback) | espn                  // hold live scores and goal alerts back (0-180) to match delayed game streams
   espnIdleRefreshMin: envNum('ESPN_IDLE_REFRESH_MIN', 15),
   standingsRefreshMin: envNum('STANDINGS_REFRESH_MIN', 60),
   theme: process.env.THEME || 'dark-ice',             // dark-ice | team-colors | broadcast | neon | minimal
@@ -61,7 +66,8 @@ const defaults = {
   screens: {                                          // which screen types are in the rotation
     slate: true, spotlight: true, matchups: true, finals: true,
     standings: true, leaders: true, history: true, ticker: true, goalies: true,
-    bracket: true, playoffSeries: true, clinched: true, race: true   // playoff screens (race = regular season, from raceStart)
+    bracket: true, playoffSeries: true, clinched: true, race: true,  // playoff screens (race = regular season, from raceStart)
+    watch: true                                                       // Where to Watch (only when a game has several channels)
   },
   // ---- playoffs ----
   playoffMode: ['auto', 'on', 'off'].includes(process.env.PLAYOFF_MODE) ? process.env.PLAYOFF_MODE : 'auto', // auto follows ESPN's season
@@ -127,7 +133,7 @@ function coerce(patch) {
   for (const [k, v] of Object.entries(patch || {})) {
     if (!(k in defaults)) continue;
     const d = defaults[k];
-    const LIMITS = { espnLiveRefreshSec: [10, 60], liveDelaySec: [0, 180] };
+    const LIMITS = { espnLiveRefreshSec: [10, 60], liveDelaySec: [0, 180], slateChannels: [0, 8] };
     if (LIMITS[k]) { const n = Math.round(Number(v)); if (Number.isFinite(n)) out[k] = Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], n)); }
     else if (typeof d === 'number') { const n = Number(v); if (Number.isFinite(n)) out[k] = n; }
     else if (typeof d === 'boolean') out[k] = v === true || v === 'true' || v === 'on' || v === 1;
@@ -135,6 +141,7 @@ function coerce(patch) {
     else if (k === 'favoriteExtraChannels') out[k] = Array.isArray(v) ? v.filter(x => x && x.name && x.chno) : parseExtraChannels(String(v || ''));
     else if (k === 'timezone') { const z = validTz(v); if (z) out[k] = z; else if (v) console.warn(`[config] unknown time zone "${v}" ignored`); }
     else if (k === 'timeFormat') out[k] = v === '24h' ? '24h' : '12h';
+    else if (k === 'watchCountries') out[k] = ['CA', 'US'].includes(v) ? v : 'all';
     else if (k === 'liveSource') out[k] = v === 'espn' ? 'espn' : 'nhl';
     else if (k === 'playoffMode') out[k] = ['auto', 'on', 'off'].includes(v) ? v : 'auto';
     else if (k === 'raceStart') { const m = String(v || '').trim().match(/^(\d{1,2})-(\d{1,2})$/); if (m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) out[k] = `${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; }

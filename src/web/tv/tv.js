@@ -28,7 +28,17 @@
   const gameByKey = k => data.games.find(g => g.key === k);
   const loser = (g, side) => g.phase === 'done' && g.away.score != null && g.home.score != null &&
     (side === 'away' ? g.away.score < g.home.score : g.home.score < g.away.score);
-  const chips = (chs, max = 3) => (chs || []).slice(0, max).map(c => `<span class="ch ${c.extra ? 'extra' : ''}">${esc(c.extra ? c.name + ' ' : 'CH ')}${esc(c.chno)}</span>`).join('');
+  // channel chips: Teamarr feeds (filled), favourite extras (outlined), TV networks (tinted); max 0 = all;
+  // withLabel adds the feed / network name ("CH 1102 · Away", "CH 97 · TSN 3"); "+N" when some are left out
+  const chip = (c, withLabel) => {
+    if (c.extra || c.kind === 'extra') return `<span class="ch extra">${esc(c.name)} ${esc(c.chno)}</span>`;
+    const lbl = withLabel && c.label ? `<span class="fl">${esc(c.label)}${c.kind === 'tv' && c.team ? ` <i>${esc(c.team)}</i>` : ''}</span>` : '';
+    return `<span class="ch ${c.kind === 'tv' ? 'tv' : ''}">CH ${esc(c.chno)}${lbl}</span>`;
+  };
+  const chips = (chs, max = 3, withLabel = false) => {
+    const list = chs || [], n = max > 0 ? max : list.length;
+    return list.slice(0, n).map(c => chip(c, withLabel)).join('') + (list.length > n ? `<span class="ch more">+${list.length - n}</span>` : '');
+  };
   const standingText = st => st ? `${ordinal(st.divRank)} ${esc(String(st.division || '').replace(' Division', ''))}` : '';
   function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   const MODE_LABEL = { pregame: 'Pregame', live: 'Live', mixed: 'Tonight', results: 'Finals', nogames: 'No Games', offair: 'Off Air' };
@@ -156,7 +166,7 @@
   function tile(g, i) {
     return `<div class="tile a ${g.favorite ? 'fav' : ''} ${g.phase}" style="--i:${i};--tc-away:${tcol(g.away)};--tc-home:${tcol(g.home)}">
       ${tileTeam(g, 'away')}
-      <div class="mid">${midFor(g)}${g.playoff && g.playoff.line ? `<div class="po-line">${esc(g.playoff.line)}</div>` : ''}<div class="chs">${chips(g.channels, 2)}</div></div>
+      <div class="mid">${midFor(g)}${g.playoff && g.playoff.line ? `<div class="po-line">${esc(g.playoff.line)}</div>` : ''}<div class="chs ${(g.channels || []).length > 1 ? 'multi' : ''}">${chips(g.channels, data.settings.slateChannels ?? 2)}</div></div>
       ${tileTeam(g, 'home')}
     </div>`;
   }
@@ -245,7 +255,7 @@
       <div class="panel cmp a" style="--i:3">${cmpRows(g)}</div>
       ${g.playoff ? `<div class="panel series po a" style="--i:4"><div class="label">${esc(g.playoff.roundText)}${g.playoff.game ? ' · Game ' + esc(g.playoff.game) : ''}</div><b>${esc(g.playoff.seriesText || '—')}</b></div>`
         : `<div class="panel series a" style="--i:4"><div class="label">${esc((g.seasonSeries && g.seasonSeries.title) || 'Season series')}</div><b>${esc((g.seasonSeries && g.seasonSeries.summary) || '—')}</b></div>`}
-      <div class="panel series a" style="--i:5"><div class="label">${esc(g.venue || 'Watch')}</div><div style="margin-top:6px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap">${chips(g.channels, 4) || '<span class="muted">—</span>'}</div></div>
+      <div class="panel series a" style="--i:5"><div class="label">${esc(g.venue || 'Watch')}</div><div style="margin-top:6px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap">${chips(g.channels, 6, true) || '<span class="muted">—</span>'}</div></div>
     </div>`;
   }
 
@@ -595,6 +605,19 @@
     };
   };
 
+  // ---------------------------------------------------------------- where to watch
+  const multiChannel = () => (data.games || []).some(g => (g.channels || []).length > 1);
+  S.watch = () => {
+    const games = (data.games || []).filter(g => !g.isFinal).slice().sort((a, b) => new Date(a.start) - new Date(b.start));
+    if (!games.length || !multiChannel()) return null;
+    const dense = games.length > 8;
+    const rows = games.map((g, i) => `<div class="wt-row a ${g.favorite ? 'fav' : ''}" style="--i:${Math.min(i + 1, 12)}">
+        <span class="wt-time">${g.phase === 'live' ? `<span class="livedot"></span>${esc(g.statusText || 'Live')}` : esc(g.startText)}</span>
+        <span class="wt-m">${img(lg(g.away), '')}<b>${esc(g.away.abbr)}</b><span class="at">@</span><b>${esc(g.home.abbr)}</b>${img(lg(g.home), '')}</span>
+        <span class="wt-chs">${chips(g.channels, dense ? 5 : 8, true) || '<span class="muted">No channel found</span>'}</span></div>`).join('');
+    return { title: `Where to Watch · ${data.dateText || 'Tonight'}`, html: `<div class="wt ${dense ? 'dense' : ''}">${rows}</div>` };
+  };
+
   // ---------------------------------------------------------------- playlist
   function buildPlaylist() {
     const on = k => (data.settings.screens || {})[k] !== false;
@@ -639,6 +662,8 @@
     const head = mode === 'results' ? (on('finals') ? { type: 'finals' } : null) : (on('slate') ? { type: 'slate' } : null);
     const L = [];
     if (head) L.push(head);
+    // where to watch: right after the slate, when some game has more than one channel
+    if (mode !== 'results' && on('watch') && multiChannel() && data.games.some(g => !g.isFinal)) L.push({ type: 'watch' });
     if (on('spotlight')) L.push({ type: 'spotlight' });
     L.push(...poScreens);
     let fi = 0;
@@ -653,7 +678,7 @@
     return L.length ? L : [{ type: 'nogames' }];
   }
 
-  const LONG = new Set(['slate', 'finals', 'standings', 'leaders', 'nogames', 'bracket', 'race', 'playoffSeries']);
+  const LONG = new Set(['slate', 'finals', 'standings', 'leaders', 'nogames', 'bracket', 'race', 'playoffSeries', 'watch']);
   function durationFor(item) {
     const base = Number(data.settings.screenSeconds) || 12;
     return (LONG.has(item.type) ? base + 3 : base) * 1000;

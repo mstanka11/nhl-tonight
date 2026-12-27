@@ -526,3 +526,24 @@ body.asleep #stage > *:not(#sleep) { display: none !important; }
 .race-t tr.sub td { text-align: left; font: 600 12px var(--head); letter-spacing: 2px; text-transform: uppercase; color: var(--muted); padding-top: 9px; border-bottom: 1px solid var(--line); }
 .race-t td.back { font: 600 14px var(--head); color: var(--muted); white-space: nowrap; }
 .race-note { margin-top: auto; padding-top: 8px; font-size: 12px; }
+
+/* ------------------------------------------------------------------ where to watch */
+.ch .fl { font-weight: 500; margin-left: 7px; padding-left: 7px; border-left: 1px solid color-mix(in srgb, currentColor 40%, transparent); letter-spacing: .4px; }
+.ch .fl i { font-style: normal; opacity: .7; font-size: .85em; }
+.ch.tv { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.ch.more { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+.mid .chs { justify-content: center; flex-wrap: nowrap; }
+.mid .chs.multi .ch { font-size: 14px; padding: 2px 7px; letter-spacing: .5px; }
+.mid .chs .ch.more { font-size: 12px; padding: 2px 5px; }
+.wt { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.wt-row { display: grid; grid-template-columns: 120px 250px 1fr; align-items: center; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 7px 16px; min-height: 52px; }
+.wt-row.fav { border-color: var(--accent); }
+.wt-time { font: 600 18px var(--head); color: var(--accent); }
+.wt-m { display: flex; align-items: center; gap: 8px; font: 600 21px var(--head); }
+.wt-m img { width: 30px; height: 30px; object-fit: contain; }
+.wt-m .at { color: var(--muted); font-size: 15px; }
+.wt-chs { display: flex; flex-wrap: wrap; gap: 6px; }
+.wt.dense { gap: 5px; }
+.wt.dense .wt-row { min-height: 38px; padding: 3px 14px; }
+.wt.dense .wt-m { font-size: 17px; } .wt.dense .wt-m img { width: 24px; height: 24px; }
+.wt.dense .ch { font-size: 14px; padding: 1px 8px; }

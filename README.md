@@ -28,6 +28,8 @@ setups and any IPTV client that plays a `.ts` URL.
   division standings, league leaders, franchise history, no-games day.
 - **Game night** — full-screen **GOAL!** alerts with the scorer, goal horn mixed into the audio, and a live
   favorite-team score bug in the corner. Spoiler mode hides live scores.
+- **Where to watch** — every channel showing a game: Teamarr feeds labelled Home / Away / French, plus the TV
+  networks carrying it (TSN, Sportsnet, TVA, ESPN, NESN …) found among your own channels.
 - **Stanley Cup Playoffs** — switches on automatically: a full 16-team bracket, the series on every game card,
   your team's series game by game, who advanced or was eliminated, and playoff leaders. From March 1 a
   wild-card **playoff race** screen per conference.

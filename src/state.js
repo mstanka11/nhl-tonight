@@ -7,6 +7,7 @@ const { parseM3u, normName } = require('./sources/m3u');
 const espn = require('./sources/espn');
 const playoffs = require('./playoffs');
 const nhl = require('./sources/nhl');
+const watch = require('./watch');
 const T = require('./util/time');
 const fs = require('fs');
 const path = require('path');
@@ -20,6 +21,9 @@ const store = {
   boards: {},            // dateKey -> { events, at }
   espn: { at: null, err: null },
   nhl: { at: null, err: null, live: 0 },  // NHL live feed (scores and goals of games in progress)
+  broadcasts: {},        // Eastern date -> { at, games: [{ away, home, start, broadcasts }] } (NHL's TV listings)
+  broadcastsErr: null,
+  m3uAll: { channels: [], at: null },     // every channel of the Dispatcharr M3U (for TV networks carrying games)
   teams: { list: [], at: null, err: null },
   standings: { groups: [], at: null, err: null },
   finalSeen: {},         // game key -> Date first seen as final
@@ -91,12 +95,15 @@ function applyChannelMap(list) {
 }
 
 async function refreshM3u() {
-  // the plugin keeps channel numbers current; skip the M3U while its map is fresh
-  if (store.m3u.source === 'dispatcharr-plugin' && store.m3u.at && Date.now() - store.m3u.at < 30 * MIN) return;
+  // The plugin keeps the Teamarr channel numbers current; while its map is fresh the M3U is still read (if set)
+  // for the full channel list, which the "where to watch" TV-network matching uses.
+  const pluginFresh = store.m3u.source === 'dispatcharr-plugin' && store.m3u.at && Date.now() - store.m3u.at < 30 * MIN;
   const url = cfg.get().m3uUrl;
-  if (!url) { store.m3u.err = 'M3U_URL not set (channel numbers disabled)'; return; }
+  if (!url) { if (!pluginFresh) store.m3u.err = 'M3U_URL not set (channel numbers disabled)'; return; }
   try {
     const parsed = parseM3u(await getText(url, 20000));
+    store.m3uAll = { channels: parsed.channels, at: new Date() };
+    if (pluginFresh) return;
     store.m3u = { ...parsed, byTvgId: new Map(), at: new Date(), err: null, source: 'm3u' };
     console.log(`[m3u] ok: ${parsed.channels.length} channels`);
   } catch (e) {
@@ -120,6 +127,34 @@ function applyBoard(key, events, at, seq) {
   playoffs.ingest(events, key, key < today && events.every(e => e.completed));
   if (!prev || scoreSig(prev.events) !== scoreSig(events)) emit('scores');
   return true;
+}
+
+// NHL TV listings (which networks carry each game), for the Eastern dates of today's and tomorrow's games.
+async function refreshBroadcasts() {
+  const c = cfg.get();
+  if (c.watchTv === false) return;
+  const tz = c.timezone, today = T.dateKey(now(), tz);
+  const dates = new Set([T.dateKey(now(), 'America/New_York')]);
+  for (const g of store.xmltv.games || []) {
+    const k = T.dateKey(g.start, tz);
+    if (g.nhl && (k === today || k === T.addDays(today, 1))) dates.add(T.dateKey(g.start, 'America/New_York'));
+  }
+  for (const d of dates) {
+    try {
+      const games = await nhl.scores(d);
+      store.broadcasts[d] = { at: new Date(), games: games.map(g => ({ away: g.away.abbr, home: g.home.abbr, start: g.start, broadcasts: g.broadcasts })) };
+      store.broadcastsErr = null;
+    } catch (e) { store.broadcastsErr = e.message; console.error(`[nhl] TV listings ${d} failed:`, e.message); }
+  }
+  for (const d of Object.keys(store.broadcasts)) if (d < T.addDays(today, -2)) delete store.broadcasts[d];
+}
+
+function broadcastsFor(start, awayAbbr, homeAbbr) {
+  const day = store.broadcasts[T.dateKey(start, 'America/New_York')];
+  if (!day) return [];
+  const A = nhl.espnAbbr;
+  const g = day.games.find(x => x.away === A(awayAbbr) && x.home === A(homeAbbr));
+  return g ? g.broadcasts : [];
 }
 
 // NHL live feed: for games in progress (or due to start), take scores, clock and goals from the NHL's own feed
@@ -318,13 +353,16 @@ function findEspnEvent(g) {
   return pool.find(e => normName(e.name) === want && Math.abs(e.date - g.start) < 6 * 60 * MIN) || null;
 }
 
+// Every channel showing a game, in this order: Teamarr feeds (lowest number first, labelled Home / Away / French …),
+// the favourite team's extra channels, then TV networks carrying it (from the NHL's listings, matched to the user's
+// channel names; setting watchTv). Each: { chno, name, label, kind: 'event' | 'extra' | 'tv', team?, network? }
 function channelsFor(g, ev) {
   const c = cfg.get();
   const out = [];
   const seen = new Set();
   for (const ch of g.channels) {
     const m = store.m3u.byTvgId.get(String(ch.id)) || store.m3u.byName.get(normName(ch.displayName));
-    if (m && m.chno && !seen.has(m.chno)) { seen.add(m.chno); out.push({ name: m.name, chno: m.chno }); }
+    if (m && m.chno && !seen.has(m.chno)) { seen.add(m.chno); out.push({ name: m.name, chno: m.chno, label: watch.feedLabel(ch.variant, m.name), kind: 'event' }); }
   }
   // lowest channel number first (e.g. Teamarr home feed on the first channel, away feed on the next)
   out.sort((a, b) => (parseFloat(a.chno) || 0) - (parseFloat(b.chno) || 0));
@@ -333,7 +371,19 @@ function channelsFor(g, ev) {
     : (store.teams.list.find(t => t.abbr === fav) || {}).name && [g.home, g.away].includes(store.teams.list.find(t => t.abbr === fav).name);
   if (involvesFav) {
     for (const x of c.favoriteExtraChannels || []) {
-      if (!seen.has(x.chno)) { seen.add(x.chno); out.push({ name: x.name, chno: x.chno, extra: true }); }
+      if (!seen.has(x.chno)) { seen.add(x.chno); out.push({ name: x.name, chno: x.chno, extra: true, label: x.name, kind: 'extra' }); }
+    }
+  }
+  if (c.watchTv !== false) {
+    const awayAbbr = ev && ev.away ? ev.away.abbr : (store.teams.list.find(t => t.name === g.away) || {}).abbr;
+    const homeAbbr = ev && ev.home ? ev.home.abbr : (store.teams.list.find(t => t.name === g.home) || {}).abbr;
+    if (awayAbbr && homeAbbr) {
+      const list = (ev ? (ev.broadcasts || []).map(n => ({ network: n, market: null, country: 'US' })) : []);
+      const all = [...broadcastsFor(g.start, awayAbbr, homeAbbr), ...list];
+      const exclude = new Set([...seen, String(c.channelNumber)]);
+      const tv = watch.tvChannels(all, store.m3uAll.channels.length ? store.m3uAll.channels : store.m3u.channels,
+        { rules: watch.parseRules(c.watchRules), countries: c.watchCountries || 'all', exclude, homeAbbr, awayAbbr });
+      out.push(...tv);
     }
   }
   return out;
@@ -541,6 +591,9 @@ function buildState() {
       espnLeaders: { at: store.leaders.at, err: store.leaders.err, boards: store.leaders.boards.map(b => b.key) },
       espnSummaries: { count: Object.keys(store.summaries).length },
       nhlLive: { ...store.nhl, enabled: c.liveSource !== 'espn' },
+      tvListings: { enabled: c.watchTv !== false, at: Object.values(store.broadcasts).map(b => b.at).sort().pop() || null, err: store.broadcastsErr,
+        days: Object.keys(store.broadcasts).length, channels: (store.m3uAll.channels.length ? store.m3uAll.channels : store.m3u.channels).length,
+        channelSource: store.m3uAll.channels.length ? 'M3U' : 'Teamarr channels only (set M3U_URL for TV networks)' },
       teamHistory: { at: store.history.at, err: store.history.err, teams: Object.keys(store.history.teams).length }
     }
   };
@@ -549,7 +602,7 @@ function buildState() {
 }
 
 // ---- scheduler ----
-const due = { xmltv: 0, m3u: 0, espn: 0, teams: 0, standings: 0, leaders: 0, summaries: 0, playoffs: 0 };
+const due = { xmltv: 0, m3u: 0, espn: 0, teams: 0, standings: 0, leaders: 0, summaries: 0, playoffs: 0, broadcasts: 0 };
 // +/-10 % random spread so the many copies of this app don't all hit ESPN at the same moment
 const jit = ms => Math.round(ms * (0.9 + Math.random() * 0.2));
 let running = false;
@@ -574,6 +627,8 @@ async function tick() {
     if (t >= due.standings) { await refreshStandings(); due.standings = t + jit(c.standingsRefreshMin * MIN); }
     // leaders switch between season and playoff stats when playoff mode turns on or off
     if (t >= due.leaders || !!store.leaders.playoffs !== (playoffs.active() && playoffs.hasData())) { await refreshLeaders(); due.leaders = t + jit(60 * MIN); }
+    // TV listings for today's and tomorrow's games
+    if (t >= due.broadcasts && store.xmltv.at) { await refreshBroadcasts(); due.broadcasts = t + jit(30 * MIN); }
     // playoff history and that season's standings: one request every few seconds until complete
     if (t >= due.playoffs && playoffs.needsWork()) { await playoffs.workStep(T.dateKey(now(), c.timezone)); due.playoffs = t + jit(3000); }
     buildState();
@@ -722,8 +777,8 @@ function tvPayload() {
     goals: (c.goalAlerts && c.showLiveScores) ? store.goals : [],
     leadersPlayoffs: !!store.leaders.playoffs,
     leaders: store.leaders.boards.map(b => ({ ...b, list: b.list.map(x => ({ ...x, teamLogo: (teamsById[x.teamId] || {}).logoDark || null })) })),
-    settings: { ...st.settings, theme: c.theme, screenSeconds: c.screenSeconds, screens: c.screens, indicator: c.indicator, progressBar: c.progressBar, timeFormat: c.timeFormat, favScoreBug: c.favScoreBug, goalAlerts: c.goalAlerts }
+    settings: { ...st.settings, theme: c.theme, screenSeconds: c.screenSeconds, screens: c.screens, indicator: c.indicator, progressBar: c.progressBar, timeFormat: c.timeFormat, slateChannels: c.slateChannels, favScoreBug: c.favScoreBug, goalAlerts: c.goalAlerts }
   };
 }
 
-module.exports = { start, getState, tvPayload, refreshAll, initClock, loadHistory, onGoal, onUpdate, applyChannelMap, store, _test: { refreshXmltv, refreshM3u, detectGoals } };
+module.exports = { start, getState, tvPayload, refreshAll, initClock, loadHistory, onGoal, onUpdate, applyChannelMap, channelsFor, findEspnEvent, store, _test: { refreshXmltv, refreshM3u, detectGoals } };

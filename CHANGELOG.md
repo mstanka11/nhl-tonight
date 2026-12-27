@@ -1,5 +1,17 @@
 # Changelog
 
+## App 1.4.0 — Where to watch
+- **Feed labels:** Teamarr feeds of a game are labelled from their channel id or name: Home, Away, French,
+  Spanish, 4K, National, Alt ("CH 1102 · Away").
+- **TV networks:** the NHL's TV listings (Canada and US: TSN 1–5, Sportsnet and its regions, TVA Sports, RDS, CBC,
+  ESPN, TNT, NESN, MSG, Altitude …) are matched to your own channels by name ("CN | TSN 3" → CH 97 · TSN 3).
+  Exact names win over partial ones; custom rules (`WATCH_RULES`) map or hide networks. Needs `M3U_URL`.
+- **Where to Watch screen:** every game with all its channels and labels; shown right after the slate when some
+  game has more than one channel.
+- **Slate cards** show the first 1, 2 (default) or all channels, then "+N"; matchup screens list up to 6 with labels;
+  the channel guide text lists every channel.
+- Settings page: new *Where to watch* section; status page: *TV listings* card.
+
 ## App 1.3.1
 - Fix (since 1.1.1): with a Teamarr guide that covers several sports, games of other sports (NBA, college,
   other hockey leagues) appeared on the slate and in the channel guide. A game now counts only when its ESPN event

@@ -58,6 +58,10 @@ is the source of truth.
 | Video bitrate (kbps) | `VIDEO_BITRATE_K` | 4000 | Restart the stream after changing |
 | Refresh intervals | `XMLTV_REFRESH_MIN` / `M3U_REFRESH_MIN` | 15 / 15 | |
 | Live score refresh | `ESPN_LIVE_REFRESH_SEC` | 15 | 10–60 s; how often ESPN is checked while a game is in progress (30 s around puck drop and finals) |
+| TV networks (where to watch) | `WATCH_TV` | `true` | also list TV networks carrying each game (NHL TV listings, Canada and US), matched to your channels by name. Needs `M3U_URL` so all your channels are known |
+| Countries | `WATCH_COUNTRIES` | `all` | `all`, `CA`, `US` |
+| Channels on slate cards | `SLATE_CHANNELS` | `2` | `0` = all; the rest show as "+N" |
+| Custom network rules | `WATCH_RULES` | — | one per line: `NETWORK = 97, 98` (channel numbers), `NETWORK = TSN 3` (name text), `NETWORK = -` (hide). Codes are the NHL's: SN, SNE, SNW, SNO, SNP, SN1, TSN1–TSN5, TVAS, RDS, CBC, ESPN, TNT, NESN … |
 | Live scores from | `LIVE_SOURCE` | `nhl` | `nhl` = the NHL's own live feed for scores, clock and goals of games in progress (ESPN for everything else, and as fallback); `espn` = ESPN only |
 | Live delay | `LIVE_DELAY_SEC` | 0 | 0–180 s; holds live scores and goal alerts back to match game streams that run behind real time |
 | Force mode (testing) | `FORCE_MODE` | — | Any mode above |

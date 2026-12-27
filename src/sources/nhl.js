@@ -23,6 +23,9 @@ function normGame(g) {
     start: g.startTimeUTC ? new Date(g.startTimeUTC) : null,
     away: { name: text(g.awayTeam && g.awayTeam.name), abbr: espnAbbr(g.awayTeam && g.awayTeam.abbrev), score: g.awayTeam && g.awayTeam.score != null ? Number(g.awayTeam.score) : null },
     home: { name: text(g.homeTeam && g.homeTeam.name), abbr: espnAbbr(g.homeTeam && g.homeTeam.abbrev), score: g.homeTeam && g.homeTeam.score != null ? Number(g.homeTeam.score) : null },
+    // TV networks in Canada and the US: market H = home team's, A = away team's, N = national
+    broadcasts: (g.tvBroadcasts || []).map(b => ({ network: String(b.network || '').trim(), market: b.market || null, country: b.countryCode || null }))
+      .filter(b => b.network),
     detail: period ? (clock.inIntermission ? `End of ${ord}` : `${ord} - ${clock.timeRemaining || ''}`.replace(/ - $/, '')) : null,
     goals: (g.goals || []).map(x => ({
       team: espnAbbr(text(x.teamAbbrev)), period: x.period || (x.periodDescriptor && x.periodDescriptor.number) || null,
