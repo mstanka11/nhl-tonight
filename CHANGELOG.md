@@ -1,5 +1,11 @@
 # Changelog
 
+## App 1.4.1 / Plugin 1.3.0
+- **Plugin:** new *Where to watch* section (TV networks on/off, countries, channels on slate cards, Where to Watch
+  screen, custom network rules) and *Live scores from* (NHL live feed / ESPN only) under Game night.
+- **Plugin** sends the full list of Dispatcharr channels, so TV networks are found without setting `M3U_URL`.
+- Container: accepts that channel list (status page *TV listings* card shows its source).
+
 ## App 1.4.0 — Where to watch
 - **Feed labels:** Teamarr feeds of a game are labelled from their channel id or name: Home, Away, French,
   Spanish, 4K, National, Alt ("CH 1102 · Away").

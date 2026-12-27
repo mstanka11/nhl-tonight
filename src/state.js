@@ -81,6 +81,12 @@ function resolveGuideTeams() {
   }
 }
 
+// Every numbered Dispatcharr channel, pushed by the plugin (1.3.0+), for finding TV networks (where to watch)
+function applyAllChannels(list) {
+  const channels = list.filter(x => x && x.name && x.chno).map(x => ({ name: String(x.name), chno: String(x.chno) }));
+  store.m3uAll = { channels, at: new Date(), source: 'dispatcharr-plugin' };
+}
+
 // Channel numbers pushed by the Dispatcharr plugin: [{ name, tvgId, chno }]
 function applyChannelMap(list) {
   const byName = new Map(), byTvgId = new Map(), channels = [];
@@ -102,7 +108,8 @@ async function refreshM3u() {
   if (!url) { if (!pluginFresh) store.m3u.err = 'M3U_URL not set (channel numbers disabled)'; return; }
   try {
     const parsed = parseM3u(await getText(url, 20000));
-    store.m3uAll = { channels: parsed.channels, at: new Date() };
+    // the plugin's full channel list (exactly what is in Dispatcharr) wins over the M3U's
+    if (!(store.m3uAll.source === 'dispatcharr-plugin' && Date.now() - store.m3uAll.at < 30 * MIN)) store.m3uAll = { channels: parsed.channels, at: new Date(), source: 'M3U' };
     if (pluginFresh) return;
     store.m3u = { ...parsed, byTvgId: new Map(), at: new Date(), err: null, source: 'm3u' };
     console.log(`[m3u] ok: ${parsed.channels.length} channels`);
@@ -593,7 +600,7 @@ function buildState() {
       nhlLive: { ...store.nhl, enabled: c.liveSource !== 'espn' },
       tvListings: { enabled: c.watchTv !== false, at: Object.values(store.broadcasts).map(b => b.at).sort().pop() || null, err: store.broadcastsErr,
         days: Object.keys(store.broadcasts).length, channels: (store.m3uAll.channels.length ? store.m3uAll.channels : store.m3u.channels).length,
-        channelSource: store.m3uAll.channels.length ? 'M3U' : 'Teamarr channels only (set M3U_URL for TV networks)' },
+        channelSource: store.m3uAll.channels.length ? (store.m3uAll.source === 'dispatcharr-plugin' ? 'Dispatcharr plugin' : 'M3U') : 'Teamarr channels only (update the plugin or set M3U_URL for TV networks)' },
       teamHistory: { at: store.history.at, err: store.history.err, teams: Object.keys(store.history.teams).length }
     }
   };
@@ -781,4 +788,4 @@ function tvPayload() {
   };
 }
 
-module.exports = { start, getState, tvPayload, refreshAll, initClock, loadHistory, onGoal, onUpdate, applyChannelMap, channelsFor, findEspnEvent, store, _test: { refreshXmltv, refreshM3u, detectGoals } };
+module.exports = { start, getState, tvPayload, refreshAll, initClock, loadHistory, onGoal, onUpdate, applyChannelMap, applyAllChannels, channelsFor, findEspnEvent, store, _test: { refreshXmltv, refreshM3u, detectGoals } };

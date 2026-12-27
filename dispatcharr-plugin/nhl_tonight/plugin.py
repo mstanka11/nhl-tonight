@@ -15,7 +15,7 @@ import time
 
 import requests
 
-PLUGIN_VERSION = "1.2.0"
+PLUGIN_VERSION = "1.3.0"
 SYNC_SECONDS = 60          # how often the service checks for changes
 HEARTBEAT_SECONDS = 600    # push even without changes this often
 HTTP_TIMEOUT = 8
@@ -126,6 +126,21 @@ def build_fields(epg_options=None, epg_default="none", group_options=None, group
          "help_text": "How often ESPN is checked while a game is in progress."},
         {"id": "live_delay_sec", "label": "Live delay (seconds, 0-180)", "type": "number", "default": 0, "section": "sec_game",
          "help_text": "Holds live scores and goal alerts back to match game streams that run behind real time (often 30-60). 0 = no delay."},
+        {"id": "live_source", "label": "Live scores from", "type": "select", "default": "nhl", "section": "sec_game",
+         "options": _opts([("nhl", "NHL live feed (faster, ESPN as fallback)"), ("espn", "ESPN only")])},
+        {"id": "sec_watch", "type": "section", "label": "Where to watch", "collapsed": True},
+        {"id": "watch_tv", "label": "Also show TV networks carrying each game", "type": "boolean", "default": True, "section": "sec_watch",
+         "help_text": "Uses the NHL's TV listings (Canada and US) and finds those networks among your Dispatcharr channels by name, e.g. 'CN | TSN 3'."},
+        {"id": "watch_countries", "label": "TV networks from", "type": "select", "default": "all", "section": "sec_watch",
+         "options": _opts([("all", "Canada and US"), ("CA", "Canada"), ("US", "US")])},
+        {"id": "slate_channels", "label": "Channels on slate cards", "type": "select", "default": "2", "section": "sec_watch",
+         "options": _opts([("1", "1"), ("2", "2"), ("0", "All")]),
+         "help_text": "The rest show as +N. Matchup and Where to Watch screens list them all."},
+        {"id": "show_watch_screen", "label": "Where to Watch screen", "type": "boolean", "default": True, "section": "sec_watch",
+         "help_text": "Every game with all its channels; only shown when some game has more than one channel."},
+        {"id": "watch_rules", "label": "Custom network rules (optional)", "type": "text", "default": "", "section": "sec_watch",
+         "placeholder": "SN = 201, 202\nTSN3 = 97\nESPN+ = -",
+         "help_text": "One per line: NETWORK = channel numbers, NETWORK = part of a channel name, or NETWORK = - to hide it. Codes are the NHL's: SN, SNE, SNW, SNO, SNP, SN1, TSN1-TSN5, TVAS, RDS, CBC, ESPN, TNT, NESN ..."},
 
         {"id": "sec_music", "type": "section", "label": "Music"},
         {"id": "music_source", "label": "Music source", "type": "select", "default": "folder", "section": "sec_music",
@@ -273,7 +288,8 @@ class Plugin:
             "showLiveScores": bool(s.get("show_live_scores")),
             "theme": s.get("theme"), "indicator": s.get("indicator"), "progressBar": s.get("progress_bar") or "full",
             "screenSeconds": _num(s.get("screen_seconds"), 12),
-            "screens": {**{k: (k in screens_on) for k, _ in SCREENS}, **{k: (k in po_on) for k, _ in PLAYOFF_SCREENS}},
+            "screens": {**{k: (k in screens_on) for k, _ in SCREENS}, **{k: (k in po_on) for k, _ in PLAYOFF_SCREENS},
+                        "watch": s.get("show_watch_screen") is not False},
             "playoffMode": s.get("playoff_mode") if s.get("playoff_mode") in ("auto", "on", "off") else "auto",
             "raceStart": (s.get("race_start") or "03-01").strip(),
             "goalAlerts": bool(s.get("goal_alerts")), "goalSound": s.get("goal_sound"), "favScoreBug": bool(s.get("fav_score_bug")),
@@ -287,6 +303,11 @@ class Plugin:
             "timeFormat": "24h" if s.get("time_format") == "24h" else "12h",
             "espnLiveRefreshSec": _num(s.get("live_refresh_sec"), 15),
             "liveDelaySec": _num(s.get("live_delay_sec"), 0),
+            "liveSource": "espn" if s.get("live_source") == "espn" else "nhl",
+            "watchTv": s.get("watch_tv") is not False,
+            "watchCountries": s.get("watch_countries") if s.get("watch_countries") in ("CA", "US") else "all",
+            "slateChannels": _num(s.get("slate_channels"), 2),
+            "watchRules": str(s.get("watch_rules") or ""),
         }
         tz = (s.get("time_zone_other") or "").strip() or (s.get("time_zone") or "container")
         if tz != "container":
@@ -299,8 +320,16 @@ class Plugin:
             out["xmltvUrl"] = url
         return out
 
+    def _all_channels(self):
+        """Every numbered Dispatcharr channel (name + number): the container finds the TV networks carrying a game
+        among these (where to watch), so no M3U address is needed."""
+        from apps.channels.models import Channel
+        rows = Channel.objects.filter(channel_number__isnull=False).values_list("name", "channel_number")[:10000]
+        return [{"name": n, "chno": _fmt_chno(c)} for n, c in rows if n]
+
     def _payload(self, s):
-        return {"pluginVersion": PLUGIN_VERSION, "settings": self._container_settings(s), "channelMap": self._channel_map(s)}
+        return {"pluginVersion": PLUGIN_VERSION, "settings": self._container_settings(s), "channelMap": self._channel_map(s),
+                "allChannels": self._all_channels() if s.get("watch_tv") is not False else []}
 
     def _base(self, s):
         base = (s.get("container_url") or "").strip().rstrip("/")

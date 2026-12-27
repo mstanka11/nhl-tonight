@@ -127,6 +127,7 @@ app.post('/api/managed', async (req, res) => {
   const body = req.body || {};
   const r = await applySettings(body.settings || {});
   if (Array.isArray(body.channelMap)) state.applyChannelMap(body.channelMap);
+  if (Array.isArray(body.allChannels) && body.allChannels.length) state.applyAllChannels(body.allChannels);
   state.store.managed = { by: 'Dispatcharr plugin', version: body.pluginVersion || null, at: new Date(), channels: (body.channelMap || []).length };
   try { fs.writeFileSync(MANAGED_FILE, JSON.stringify(state.store.managed)); } catch {}
   if (r.changed.length) console.log(`[managed] settings from Dispatcharr plugin: ${r.changed.join(', ')}`);
